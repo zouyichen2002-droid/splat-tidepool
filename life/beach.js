@@ -1,11 +1,12 @@
 // 沉船滩上的动物。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
-import { XZ, UV, height, pool, clamp, lerp } from '../coast.js';
+import { XZ, height, pool, clamp, lerp } from '../coast.js';
 import { YAW, wrack } from '../props.js';
 import { edge, flat, rip, TIMBER } from '../zones/beach.js';
 import { V0, ZW } from '../grid.js';
 import { common } from './common.js';
-import { V, G, damp, turn, m, any, dist, snail, strand, bird } from './kit.js';
+import { G, damp, turn, m, any, dist, snail, strand, bird } from './kit.js';
+import { fish } from './swim.js';
 
 const C = V0 + ZW * 1.5;
 export const notes = [
@@ -17,7 +18,8 @@ export const notes = [
   ['moon', '月螺', '沙沟里，按一下那个鼓鼓的大身子', '水从身子里喷出来，脚越缩越小，最后整个收进壳里。', '它的脚里有空腔，灌满水就胀开，几乎能把壳盖住。要躲的时候先把水排掉，再用一片硬盖子把门关上。'],
   ['collar', '沙领子', '沙沟边上，碰一下那圈灰色的软圈', '软软的一圈，全是沙子粘成的，中间空着。', '这是月螺的卵：一层沙，一层卵，再一层沙，一圈里最多能有五十万颗。小螺离开以后，它自己就散了。'],
   ['drill', '带圆洞的贝壳', '沙沟边上，把那片贝壳翻过来', '洞又圆又齐，边上还有一圈斜坡，像用钻头打的。', '凶手是月螺。它一点一点地磨，一天大约只能钻进去半毫米，吃一只蛤平均要四天。'],
-  ['teredo', '船蛆', '船边的水坑，碰一下旧木梁上的小白须', '一排小白须同时缩进木头里，只剩下针眼大的洞。', '它不是虫，是蛤：两片小壳长在头上当钻头。据说布鲁内尔看了它怎么挖洞，才想出盾构的办法；1825 年动工的泰晤士河隧道，就是这样挖通的。']
+  ['teredo', '船蛆', '船边的水坑，碰一下旧木梁上的小白须', '一排小白须同时缩进木头里，只剩下针眼大的洞。', '它不是虫，是蛤：两片小壳长在头上当钻头。据说布鲁内尔看了它怎么挖洞，才想出盾构的办法；1825 年动工的泰晤士河隧道，就是这样挖通的。'],
+  ['grunion', '银汉鱼', '沉船滩，夜里，潮水涨到最高的时候，在船头右边的水边站着等', '浪一退，沙上全是银光闪闪的小鱼。母鱼竖着往沙里钻，公鱼弯着身子围住它。', '它们只在满月、新月之后的三四个晚上来，每晚一到三个小时。卵埋在沙里，等下一回大潮把沙子掀开，浪一摇，两三分钟就全孵出来了。']
 ];
 
 export function* life(L) {
@@ -51,6 +53,12 @@ export function* life(L) {
   { const T = TIMBER, [x, z] = XZ(T.u, T.v), yw = YAW + T.yaw, on = t => [x + Math.cos(yw) * (t - .5) * T.L, T.y - .06 * t * T.L, z - Math.sin(yw) * (t - .5) * T.L], p0 = on(.66), c = add('teredo', 'wreck', p0[0], p0[2], .30, { at: () => p0[1], yaw: 0, k: 1, shut: 0, h: .06 }); c.sip = []; for (let i = 0; i < 15; i++) { const p = on(.38 + i * .040 + rr(-.012, .012)), a = rr(.9, 2.0), ny = Math.sin(a), n = Math.cos(a), g = G(), s = new Cloud(64), dx = Math.sin(yw) * n, dz = Math.cos(yw) * n; g.position.set(p[0] + dx * T.r - p0[0], p[1] + ny * T.r * .92 - p0[1], p[2] + dz * T.r - p0[2]); for (const q of [-1, 1]) strand(s, [[0, 0, 0], [dx * .020 + Math.cos(yw) * q * .006, ny * .024, dz * .020 - Math.sin(yw) * q * .006], [dx * .032 + Math.cos(yw) * q * .018, ny * .044, dz * .032 - Math.sin(yw) * q * .018]], .0052, [250, 244, 230], K.BODY, .006); g.add(mesh(s)); c.root.add(g); c.sip.push(g); } sit(c); }
   yield; anemone('wreck', .52, -.52, .055); sculpin('runnel', -.15, -.05); sculpin('wreck', .1, -.55); hermit('runnel', .25, .30, .022, 0); hermit('wreck', .35, .40, .021, 2); empty('runnel', -.25, .42, .028, 3);
 
+  yield;
+  /* ---------- 银汉鱼：夜里潮水高的时候，跟着浪冲上来产卵。母鱼带着几条公鱼凑成一堆，别的在水边扑腾 ---------- */
+  { const F = k => { const L = .20 * k, H = .0190 * k, W = .0140 * k, c = fish({ L, H, W, sp: .0085, fork: .5, top: .5, bot: .45, eye: [20, 22, 26], f: [[214, 226, 224], [176, 192, 194]], col: (t, v) => v > .6 ? [112, 156, 158] : v > .1 ? [255, 255, 255] : [228, 236, 240] }); for (const q of [-1, 1]) for (const [t, r] of [[.30, .012], [.46, .016], [.60, .010]]) c.push(q * W * 1.02, H * .30, L * (.5 - t * .8), q, .45, 0, 0, 0, 1, r * k, .0042 * k, 214, 238, 255, .55, K.GLOW, clamp((t * .8 - .28) / .72)); return c; };
+    const one = mesh(F(.92)), put = (v, d, n) => { const c = add('grunion', 'beach', ...XZ(1, v), n ? .20 : .13, { far: 1, h: .04, v, d, st: 'sea', t: 0, wait: rr(0, 5), hidden: true, flop: 0, solo: !n }); c.fs = Array.from({ length: n || 1 }, (_, j) => { const g = G(); g.rotation.order = 'YXZ'; if (n) { g.q = soft(F(j ? rr(.86, .98) : 1.14)); g.q.u.uWag.value = 0; } else g.q = one.clone(); g.add(g.q); g.a = c.a0 = j < 2 ? rr(0, 6.28) : c.a0 + rr(1.5, 2.6); g.r = rr(.036, .056); g.s = rnd() < .5 ? -1 : 1; g.ph = rr(0, 6); c.root.add(g); return g; }); };
+    for (let i = 0; i < 9; i++) put(C + 1.40 + i * .50 + rr(-.16, .16), rr(.06, .44), 2 + (i * 7 % 3)); for (let i = 0; i < 24; i++) put(C + 1.30 + i * .186 + rr(-.1, .1), rr(-.16, .40), 0); }
+
   /* ---------- 行为 ---------- */
   const hopOut = (c, x, z, n) => { c.hidden = false; c.n = n; c.f = 1; c.x = x; c.z = z; };
   Object.assign(U, {
@@ -68,6 +76,21 @@ export function* life(L) {
       else { const go = c.run ? l > .05 : l > .16; c.run = go ? 1 : 0; if (go) step(c, [tx, tz], Math.min(1.25, .35 + l * 1.6), E.dt); else c.yaw = turn(c.yaw, YAW + Math.sin(E.t * .7 + c.ph) * 1.2, damp(3, E.dt)); c.up = 0; }
       sit(c, 1); c.root.position.y += c.up; const b = c.b, ph = E.t * 34 + c.ph, pk = !c.run && !c.fly && Math.sin(E.t * 1.3 + c.ph * 3) > -.3 ? 1 : 0; b.legs.forEach((g, i) => { g.rotation.x = c.fly ? 1.3 : c.run ? Math.sin(ph + i * 3.14) * .9 : 0; }); b.head.rotation.x = pk ? .9 + Math.max(0, Math.sin(E.t * 19 + c.ph)) * .75 : 0; b.body.rotation.x = pk ? .25 : 0; b.wings.forEach((g, i) => { g.visible = !!c.fly; g.rotation.z = (i ? 1 : -1) * Math.sin(E.t * 36 + c.ph) * .8; });
       if (E.me.still > 3 && near < 3.2 && !c.fly && !(E.me.focus && E.me.focus.id !== 'swash')) E.see('sander');
+    },
+    // 等浪：sea；冲上来：ride；竖着钻沙：dance；跟着后面的浪回去：go
+    grunion(c, E) {
+      c.t += E.dt; c.flop = Math.max(0, c.flop - E.dt); const ok = E.night > .6 && E.sea > .16, w = Math.sin(E.t * .7 + c.v * .35), near = Math.hypot(E.me.x - c.x, E.me.z - c.z);
+      if (c.st === 'sea') { c.hidden = true; if (!ok || w < .9 || c.t < c.wait) return; c.st = 'ride'; c.t = 0; c.hidden = false; c.u1 = edge(E.sea + .02, c.v) - c.d; c.u0 = c.u1 + c.d + .9; c.dv = any(-.25, .25); c.stay = c.solo ? any(3, 9) : any(9, 13); c.yaw = YAW + Math.PI + any(-.6, .6); E.splash(clamp(.22 - near * .03, 0, .18), 900, .3); if (near < 7 && !c.told) { for (const o of all) if (o.type === 'grunion') o.told = 1; E.say('浪里有东西一闪一闪的。站着别动。', 5); } }
+      if (c.st === 'dance' && (c.t > c.stay || !ok) && (w > .8 || !ok)) { c.st = 'go'; c.t = 0; }
+      const k = c.st === 'ride' ? sm(0, 1, c.t / 1.1) : c.st === 'go' ? 1 - sm(0, 1, c.t / 1.5) : 1, up = c.solo ? 0 : c.st === 'dance' ? sm(.6, 2.0, c.t) : c.st === 'go' ? sm(.35, 0, c.t) : 0; [c.x, c.z] = XZ(lerp(c.u0, c.u1, k), c.v + c.dv * (1 - k)); sit(c, .4); if (c.st !== 'dance' && Math.random() < E.dt * 4) E.rip(c.x, c.z, .45);
+      const back = c.st === 'go' ? sm(0, .4, c.t) * 3.1 : 0, fl = c.flop > 0 ? 1 : 0; c.fs.forEach((g, j) => {
+        const s = Math.sin(E.t * (c.st === 'dance' ? 11 : 19) + g.ph), q = g.q.u && g.q.u.uBend.value;
+        if (c.solo) { const jump = c.st === 'dance' ? Math.max(0, Math.sin(E.t * 2.3 + g.ph) - .55) * 2 : 1, h = Math.abs(Math.sin(E.t * 13 + g.ph)) * (jump + fl); g.position.set(0, .016 + .030 * h, 0); g.rotation.set(.35 * s * jump, back + Math.sin(E.t * .9 + g.ph) * .5 + .34 * s * jump, 1.15 * g.s * (c.st === 'dance' ? 1 : 0)); }
+        else if (!j) { g.position.set(0, lerp(.018, .050, up) + fl * .05 * Math.abs(s), 0); g.rotation.set(-1.30 * up, back + up * (g.a + .8 * Math.sin(E.t * 6.5 + g.ph)), 0); q.set(.030 * s, 0, 0); }
+        else { const r = lerp(.075, g.r, up); g.position.set(Math.cos(g.a) * r, .016 + fl * .06 * Math.abs(s), Math.sin(g.a) * r); g.rotation.set(-.12 * up, back + up * (1.571 - g.a + (g.s > 0 ? 1.571 : -1.571) + .12 * s), up * .85 * g.s); q.set(-g.s * .055 * up + .022 * s, 0, 0); }
+      });
+      if (c.st === 'ride' && c.t > 1.1) { c.st = 'dance'; c.t = 0; } else if (c.st === 'go' && c.t > 1.5) { c.st = 'sea'; c.t = 0; c.wait = any(0, 5); }
+      if (c.st === 'dance' && !c.solo && c.t > 2.6 && near < 4.2 && E.me.still > 1 && !E.dive && !E.me.focus) E.see('grunion');
     },
     pile(c, E) { c.k = clamp(c.k + Math.sign(c.to - c.k) * E.dt * 1.9, 0, 1); const s = sm(0, 1, c.k); c.body.rotation.x = -2.0 * s; c.body.position.y = .05 * s; c.name = c.to ? '海草堆　放回去' : '海草堆　掀开'; if (c.to && (c.open = (c.open || 0) + E.dt) > 9) { c.to = 0; c.open = 0; } },
     hop(c, E) {
@@ -94,6 +117,7 @@ export function* life(L) {
     dollar(c, E) { E.blip(300, .05); c.k > .7 ? E.note('dollar') : E.say('毛茸茸的，全是会动的短刺。在旁边的水里搅一搅试试。'); },
     moon(c, E) { c.hide = 7; E.rip(c.x, c.z, 1.1); E.splash(.3, 900, .3); E.note('moon'); }, collar(c, E) { c.wob = 1; E.blip(210, .08, 180); E.note('collar'); },
     drill(c, E) { c.to = c.to ? 0 : 1; E.blip(700, .04); E.note('drill'); }, ripple(c, E) { E.say('用手指在沙纹上来回抹一抹。'); for (let i = 0; i < c.a.length; i++) c.a[i] = Math.max(c.a[i], 1.2 - Math.hypot(c.g.geometry.attributes.aPos.getX(i), c.g.geometry.attributes.aPos.getZ(i)) * 6); c.dirty = 1; },
-    teredo(c, E) { c.shut = E.t + 5; E.blip(260, .06, 200); E.note('teredo'); }
+    teredo(c, E) { c.shut = E.t + 5; E.blip(260, .06, 200); E.note('teredo'); },
+    grunion(c, E) { c.flop = 1.3; E.splash(.22, 1900, .12); c.st === 'dance' ? E.note('grunion') : E.say('滑溜溜的，一挣就脱手了。'); }
   });
 }

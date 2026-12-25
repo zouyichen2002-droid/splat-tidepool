@@ -1,6 +1,6 @@
 // 退潮礁：层状砂岩，大大小小的潮池。最早的那一块地。
 import { K, noise, fbm, sm } from '../splat.js';
-import { XZ, UV, HIGH, LOW, profile, height, pool, near, bands, sandstone, rockAt, clamp } from '../coast.js';
+import { XZ, UV, LOW, profile, height, pool, near, bands, sandstone, rockAt, clamp } from '../coast.js';
 import * as G from '../growth.js';
 
 // 能蹲下来看的地方。dep=0 的不是水池，是一面石壁

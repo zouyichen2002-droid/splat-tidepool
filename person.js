@@ -1,4 +1,4 @@
-// 走在海岸上的人：几段身体，每段一团片，关节在 main.js 里动。
+// 走在海岸上的人：几段身体，每段一团片，关节在 main.js 里动。gear 是下水才戴的：面镜、呼吸管、脚蹼。
 import * as THREE from 'three';
 import { Cloud, K, setSeed } from './splat.js';
 
@@ -17,10 +17,15 @@ export function buildPerson(mesh) {
     c.in(0, .15, .005).ball(.098, .118, .105, 0, sp * .85, (x, y, z) => z > .3 && y < .42 && y > -.95 && Math.abs(x) < .8 ? skin : y < -.55 && z > -.2 ? skin : hair).out(); c.in(0, .165, -.018).ball(.118, .125, .118, 0, sp, (x, y, z) => (z < .25 || y > .55) && y > -.8 ? hair : null).out(); c.in(0, .225, .075, 0, .5).box(.17, .05, .03, hair, sp).out();
     for (const s of [-1, 1]) c.push(s * .036, .142, .108, 0, 0, 1, 1, 0, 0, .011, .014, 28, 24, 24, 0, k);
   }, 0, .48, 0); torso.add(head);
-  const arms = [], legs = [];
+  // 面镜，和一根从背包接到嘴边的管子
+  const gear = [], frame = m([224, 108, 48], [196, 92, 42]), glass = m([92, 168, 178], [66, 132, 150]), hose = m([44, 46, 46], [58, 60, 58]);
+  { const g = part(c => { c.in(0, .158, .088).ball(.088, .052, .040, 0, .0095, (x, y, z) => z < -.1 ? null : Math.max(Math.abs(x), Math.abs(y) * 1.05) < .74 ? glass : frame).out(); for (const s of [-1, 1]) c.seg([s * .080, .160, .085], [s * .112, .165, -.05], .010, .010, hose, .012, true); c.in(0, .068, .112).ball(.026, .018, .020, hose, .010).out(); c.tube([[.018, .066, .118], [.10, .04, .11], [.155, -.02, .01], [.12, -.10, -.12], [.05, -.16, -.17]], .013, hose, .013); }); head.add(g); gear.push(g); }
+  const arms = [], legs = [], feet = [];
   for (const s of [-1, 1]) {
     const up = part(c => c.in(0, -.27, 0).cyl(.05, .06, .29, coat, sp).out(), s * .175, .4, 0), lo = part(c => { c.in(0, -.2, 0).cyl(.052, .05, .21, coat, sp).out(); c.in(0, -.245, 0).ball(.032, .045, .035, skin, sp).out(); }, 0, -.27, 0); up.add(lo); up.rotation.z = s * .16; torso.add(up); arms.push([up, lo]);
-    const th = part(c => c.in(0, -.38, 0).cyl(.058, .08, .4, pant, sp).out(), s * .085, 0, 0), sh = part(c => { c.in(0, -.2, 0).cyl(.05, .058, .2, pant, sp).out(); c.in(0, -.38, 0).cyl(.058, .062, .2, boot, sp).out(); c.in(0, -.42, .035).box(.1, .075, .22, boot, sp).out(); }, 0, -.38, 0); th.add(sh); hip.add(th); legs.push([th, sh]);
+    const th = part(c => c.in(0, -.38, 0).cyl(.058, .08, .4, pant, sp).out(), s * .085, 0, 0), sh = part(c => { c.in(0, -.2, 0).cyl(.05, .058, .2, pant, sp).out(); c.in(0, -.38, 0).cyl(.058, .062, .2, boot, sp).out(); }, 0, -.38, 0), ft = part(c => c.in(0, -.05, .035).box(.1, .075, .22, boot, sp).out(), 0, -.37, 0); sh.add(ft); th.add(sh); hip.add(th); legs.push([th, sh]); feet.push(ft);
+    // 脚蹼：从脚面往前越来越宽，中间两道筋
+    const fin = part(c => { for (let z = .06; z < .52; z += .011) { const f = (z - .06) / .46, w = .052 + .062 * f, n = Math.round(w * 2 / .011); for (let i = 0; i < n; i++) { const a = (i + .5) / n * 2 - 1, rib = Math.abs(Math.abs(a) - .82) < .14, k = rib ? 1.16 : .92 + .06 * Math.sin(f * 30); c.push(a * w, -.012 + (rib ? .010 : 0) - .02 * f, z + .02 * (1 - a * a) * f, 0, 1, 0, 1, 0, 0, .0105, .0105, 226 * k, 104 * k, 46 * k, 0, K.BODY, 0); } } }); ft.add(fin); gear.push(fin);
   }
-  return { root, hip, torso, head, arms, legs };
+  for (const g of gear) g.visible = false; return { root, hip, torso, head, arms, legs, feet, gear };
 }

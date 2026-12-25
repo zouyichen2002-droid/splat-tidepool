@@ -3,7 +3,7 @@ import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, profile, height, pool, mix, rockAt, sandstone, bands, SOLID, deck, lerp } from '../coast.js';
 import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
-import { sheet, at, YAW, pole, dinghy, screen, wrack } from '../props.js';
+import { at, YAW, pole, dinghy, screen, wrack } from '../props.js';
 import { sand, grain as ripples } from './beach.js';
 
 const C = V0 + ZW * .5; // 这块地正中间的 v

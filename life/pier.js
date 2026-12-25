@@ -15,15 +15,6 @@ export const notes = [
   ['seal', '港海豹', '栈桥边的浮台上，点一下那只海豹', '它抬起头看了看你，尾巴也翘了起来，像一根香蕉。', '2001 年，德国的一个小组给海豹蒙上眼睛，它照样追上了一艘小潜艇：胡须能摸出水里留下的尾流。把胡须套住，它就跟丢了。']
 ];
 
-// 一朵「菜花」：光溜溜的柱子，顶上一大团细密的触手
-function plumose(R, H, col, crown) {
-  const c = new Cloud(2048), T = K.TENT, sp = .0088, ph = rr(0, 6);
-  for (let y = sp / 2; y < H; y += sp) { const f = y / H, r = R * (.56 + .34 * (1 - f) ** 4 + .03 * Math.sin(f * 9) + .18 * sm(.84, 1, f)), n = Math.max(6, Math.round(6.283 * r / sp)); for (let i = 0; i < n; i++) { const a = (i + rnd() * .3) / n * 6.283, x = Math.cos(a), z = Math.sin(a), k = (.62 + .44 * f) * (i % 3 ? 1.03 : .93); c.push(x * r, y, z * r, x, .1, z, -z, 0, x, sp * .70, sp * .70, col[0] * k, col[1] * k, col[2] * k, 0, T, 0); } }
-  // 一小簇一小簇地堆，每簇中间亮、边上暗，才像菜花
-  for (let q = 0; q < 46; q++) { const t = Math.sqrt((q + .5) / 46), a = q * 2.39996 + rr(-.25, .25), lb = 1 + .5 * t * (noise(Math.cos(a) * 1.3 + ph, 3, Math.sin(a) * 1.3) - .5) * 2, r = R * (.06 + 1.24 * t) * lb, x = Math.cos(a) * r, z = Math.sin(a) * r, y = H + R * (.62 * (1 - t ** 2.6) - .16 * t ** 5 + rr(-.10, .10)), f = R * rr(.22, .31); for (let i = 0; i < 15; i++) { const e = Math.sqrt((i + .3) / 15), w = i * 2.39996 + q, k = (1.08 - .52 * e * e) * (.84 + .16 * t) * rr(.95, 1.05); c.push(x + Math.cos(w) * f * e, y + f * .62 * (1 - e * e), z + Math.sin(w) * f * e, Math.cos(a) * t * .6 + Math.cos(w) * e * .7, 1 - t * .4, Math.sin(a) * t * .6 + Math.sin(w) * e * .7, -Math.sin(w), 0, Math.cos(w), f * .42, f * .34, crown[0] * k, crown[1] * k, crown[2] * k, 0, T, .45 + .55 * t); } }
-  for (let i = 0; i < 72; i++) { const a = i / 72 * 6.283, x = Math.cos(a), z = Math.sin(a), r = R * 1.30 * (1 + (noise(x * 1.3 + ph, 3, z * 1.3) - .5)), l = R * rr(.24, .50); for (let j = 0; j < 3; j++) { const f = (j + .5) / 3; c.push(x * (r + l * f * .5), H - R * .20 - l * f * .8, z * (r + l * f * .5), x, .2, z, x * .5, -.8, z * .5, l / 3 * .8, .0030, crown[0] * .92, crown[1] * .92, crown[2] * .92, 0, T, 1); } }
-  return c;
-}
 // 管虫的羽毛：两圈往外弯的细枝，一节深一节浅
 function plume(C1, C2) { const c = new Cloud(512); for (let i = 0; i < 24; i++) { const q = i > 13, a = (i % 14) / (q ? 10 : 14) * 6.283 + q * .2, l = q ? .026 : rr(.034, .040), up = q ? 1.15 : .78, x = Math.cos(a), z = Math.sin(a); for (let j = 0; j < 7; j++) { const f = (j + .5) / 7, r = .004 + l * Math.sin(f * 1.35), D = j % 3 === 1 ? C2 : C1, k = .66 + .56 * f; c.push(x * r, l * up * (f - f * f * .34), z * r, -x * .3, .9, -z * .3, x * .8, .6, z * .8, l / 7 * .80, .0054, D[0] * k, D[1] * k, D[2] * k, 0, K.BODY); } } return c; }
 
@@ -45,13 +36,13 @@ function raft() {
 export function sound(E, z) { if (E.t > (z.slap ??= E.t + 1)) { z.slap = E.t + any(1.2, 3.6); E.splash(any(.10, .24), any(240, 460), .35); } if (E.t > (z.creak ??= E.t + 5)) { z.creak = E.t + any(7, 15); const f = any(128, 168); E.blip(f, .5, f * .78, .22); } }
 
 export function* life(L) {
-  const { all, add, sit, find, far, mesh, soft, scene, U, POKE } = L, { anemone, star, sculpin, hermit, limpet, empty, wet } = common(L);
+  const { all, add, sit, find, far, mesh, soft, scene, U, POKE } = L, { anemone, star, sculpin, hermit, limpet, empty, wet, plumose, flower } = common(L);
 
   /* ---------- 断桩水坑 ---------- */
   const W = [[214, 206, 186], [244, 238, 222]], O = [[196, 120, 66], [236, 164, 96]], B = [[132, 106, 82], [186, 158, 124]];
   // 长在桩子侧面的：桩子 (u,v,粗)，高度，朝哪边
   for (const [u, dv, r, y, a, R, H, P] of [[.72, -3.85, .085, -.10, .5, .040, .105, W], [.72, -3.85, .085, -.20, -.5, .034, .085, W], [1.18, -2.72, .08, -.13, -.8, .042, .110, O], [1.18, -2.72, .08, -.22, .3, .032, .080, O], [1.42, -3.70, .078, -.13, 1.7, .036, .090, W]]) {
-    const [x, z] = XZ(u, C + dv), [dx, dz] = XZ(Math.cos(a), Math.sin(a)), c = add('plumose', 'stump', x + dx * r * .9, z + dz * r * .9, R * 2.1, { shut: 0 }), n = V(dx * .86, .52, dz * .86).normalize(); c.y = y; c.h = n.y * H; c.n.copy(n); c.root.position.set(c.x, y, c.z); c.root.quaternion.setFromUnitVectors(UP, n); c.x += n.x * H; c.z += n.z * H; c.m = soft(plumose(R, H, ...P)); c.root.add(c.m); }
+    const [x, z] = XZ(u, C + dv); flower('stump', x, z, r, y, a, R, H, P); }
   yield;
   for (const [a, b, R, H, P] of [[-.05, .02, .050, .150, W], [.28, -.22, .042, .120, W], [-.36, .20, .044, .130, W], [.12, .34, .038, .105, O], [-.20, -.40, .034, .100, B]]) { const c = add('plumose', 'stump', ...find('stump', a, b, (d, n, y, x, z) => d > .24 && n > .78 && far(all, .045)(x, z)), R * 2.0, { shut: 0, h: H }); c.m = soft(plumose(R, H, ...P)); c.root.add(c.m); }
   yield;
@@ -82,7 +73,6 @@ export function* life(L) {
   /* ---------- 行为 ---------- */
   const BASE = [[-1.35, C - 1.6], [-1.15, C + 2.4]], TOP = 3.1, back = o => { o.st = 'back'; o.t = 0; };
   Object.assign(U, {
-    plumose(c, E) { const w = E.lvl(c.x, c.z) > c.y + .02, o = w && E.t > c.shut ? 1 : 0, u = c.m.u; u.uOpen.value = lerp(u.uOpen.value, o, damp(o ? .55 : 5, E.dt)); c.m.scale.y = lerp(.78, 1, u.uOpen.value); u.uWag.value = .004; u.uBend.value.set(.006 * Math.sin(E.t * .7 + c.x * 3), 0, .006 * Math.cos(E.t * .6 + c.z * 3)); },
     worm(c, E) { const d = dist(E.pt, c); if (d < .20) { if (c.k > .6 && !c.on) { c.on = 1; E.blip(760, .05, 420); E.rip(c.x, c.z, .35); E.note('worm'); } c.shut = E.t + 3.4; } else if (E.t > c.shut) c.on = 0; const w = E.lvl(c.x, c.z) > c.y + .2, o = w && E.t > c.shut ? 1 : 0; c.k = lerp(c.k, o, damp(o ? .9 : 16, E.dt)); c.f.forEach(g => { const q = clamp((o ? c.k * 1.25 - g.w * 2 : c.k)), s = Math.max(.02, q); g.scale.set(s, Math.max(.02, sm(0, .6, q)), s); g.position.copy(g.p); g.position.y -= .030 * (1 - q); g.visible = q > .04; g.rotation.y = Math.sin(E.t * .7 + g.f) * .12; }); },
     // 蟹笼：p 从 0（海底）到 1（吊臂底下）到 2（桥面上）
     pot(c, E) {
@@ -116,7 +106,6 @@ export function* life(L) {
     }
   });
   Object.assign(POKE, {
-    plumose(c, E) { c.shut = E.t + 5; E.blip(150, .14, 105); E.note('plumose'); },
     worm(c, E) { c.shut = E.t + 3.4; c.on = 1; },
     pot(c, E) {
       if (c.st === 'down') { c.st = 'up'; c.t = 0; E.splash(.2, 600, .2); E.blip(170, .10, 220); E.say('往上拉。绳子上全是水。'); }

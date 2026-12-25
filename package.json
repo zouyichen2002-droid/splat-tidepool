@@ -1,9 +1,9 @@
 {
   "name": "splat-tidepool",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "退潮以后：一整条能走的像素海岸，五个地方，两百多万片泼溅实时打光，潮水会涨落，42 件可以伸手看到的事（Three.js）。",
+  "description": "退潮以后：一整条能走、能潜下去的像素海岸，岸上五个地方，水下五个地方，四百多万片泼溅实时打光，潮水会涨落，67 件可以伸手看到的事（Three.js）。",
   "homepage": "https://github.com/zouyichen2002-droid/splat-tidepool",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 // 沉船滩：干净的沙，一道存着水的沙沟，一条搁浅的旧木船。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
-import { XZ, profile, height, pool, mix, rockAt, sandstone, bands, SOLID, clamp, lerp } from '../coast.js';
+import { XZ, profile, height, mix, rockAt, sandstone, bands, SOLID, clamp, lerp } from '../coast.js';
 import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { sheet, digits, lantern, wrack, at, YAW } from '../props.js';

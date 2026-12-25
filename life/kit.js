@@ -1,7 +1,7 @@
 // 动物共用的部分：几种身体的画法，把它们放到石头上、水里的办法，和每一帧的更新。每块地有谁写在旁边的文件里。
 import * as THREE from 'three';
 import { Cloud, K, rnd, rr, sm, noise, setSeed } from '../splat.js';
-import { SPOTS, XZ, UV, height, normal, pool, clamp, lerp } from '../coast.js';
+import { SPOTS, XZ, height, normal, pool, lerp } from '../coast.js';
 
 export const V = (...a) => new THREE.Vector3(...a), UP = V(0, 1, 0), G = () => new THREE.Group(), damp = (r, dt) => 1 - Math.exp(-r * dt);
 export const turn = (a, b, k) => { const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
@@ -59,6 +59,10 @@ export function makeLife(kit, names) {
     add(type, pid, x, z, r, o = {}) { const c = { type, pid, x, z, r, root: G(), yaw: rr(0, 6.28), lift: 0, y: 0, n: V(0, 1, 0), name: names[type], ...o }; L.sit(c); kit.scene.add(c.root); c.root.visible = false; c.zone = L.zone; all.push(c); return c; },
     // 贴着地面坐好。flat：0 完全顺着坡，1 总是水平
     sit(c, flat = 0) { c.y = c.at ? c.at(c.x, c.z) : height(c.x, c.z); if (c.at) c.n.copy(UP); else c.n = normal(c.x, c.z, .04).lerp(UP, flat).normalize(); c.root.position.set(c.x, c.y, c.z).addScaledVector(c.n, c.lift); c.root.quaternion.setFromUnitVectors(UP, c.n).multiply(q0.setFromAxisAngle(UP, c.yaw)); },
+    // 摊得开的大家伙：按四周 e 米远的高低摆平，再抬高 up
+    lay(c, e, up = 0) { const h = (a, b) => height(c.x + a, c.z + b); c.y = (h(e, 0) + h(-e, 0) + h(0, e) + h(0, -e) + h(0, 0) * 2) / 6; c.n.set(h(-e, 0) - h(e, 0), e * 2, h(0, -e) - h(0, e)).normalize(); c.root.position.set(c.x, c.y + up, c.z); c.root.quaternion.setFromUnitVectors(UP, c.n).multiply(q0.setFromAxisAngle(UP, c.yaw)); },
+    // 贴在桩子侧面：桩子中心 x z、粗 r，在 y 那么高，朝 a 那边（0 是朝镜头）；H 是它自己多长，用手指的时候对着它的头
+    side(c, x, z, r, y, a, H, up = .52) { const [dx, dz] = XZ(Math.cos(a), Math.sin(a)); c.n.set(dx * .86, up, dz * .86).normalize(); c.x = x + dx * r * .9; c.z = z + dz * r * .9; c.y = y; c.root.position.set(c.x, y, c.z); c.root.quaternion.setFromUnitVectors(UP, c.n); c.h = c.n.y * H; c.x += c.n.x * H; c.z += c.n.z * H; return c; },
     // 从 (a,b) 往外一圈圈找第一个满足条件的位置
     find(pid, a, b, ok) { const p = by[pid]; for (let i = 0; i < 1400; i++) { const r = .00182 * i, q = i * 2.39996, [x, z] = XZ(p.u + a * p.ru + Math.cos(q) * r, p.v + b * p.rv + Math.sin(q) * r), y = height(x, z); if (ok(pool(x, z) - y, normal(x, z, .04).y, y, x, z)) return [x, z]; } return XZ(p.u + a * p.ru, p.v + b * p.rv); },
     floor: (lo, hi, n = .86) => (d, ny) => d > lo && d < hi && ny > n, far: (list, r) => (x, z) => list.every(c => Math.hypot(c.x - x, c.z - z) > r + c.r),
@@ -72,11 +76,11 @@ export function makeLife(kit, names) {
   return {
     all, L,
     *populate(z) { setSeed(77 + z.i); L.zone = z; for (const _ of z.life(L)) yield; },
-    // cam：镜头对着的地方。看不见的不用算
-    update(E, cam) {
+    // (cu, cv)：镜头对着的地方。看不见的不用算
+    update(E, cu, cv) {
       // 夜里搅动海水会发光：蹚几步，或者用手指划几下
       if (E.night > .8 && stir <= 40) { stir += E.wade === E.t ? 9 : E.pt.on && E.pt.v > .6 && E.lvl(E.pt.x, E.pt.z) > height(E.pt.x, E.pt.z) + .02 ? 1 : 0; if (stir > 40) E.see('glow'); }
-      for (const c of all) { const on = !!c.zone.shown && Math.abs((c.x - c.z) * .70711 - cam) < (c.wide || 11); if (on) { c.sub = E.lvl(c.x, c.z) - c.y; U[c.type](c, E); } const vis = on && !c.hidden; if (c.root.visible !== vis) c.root.visible = vis; if (c.extra && c.extra.visible !== on) c.extra.visible = on; }
+      for (const c of all) { const on = !!c.zone.shown && Math.abs((c.x - c.z) * .70711 - cv) < (c.wide || 11) && Math.abs((c.x + c.z) * .70711 - cu) < (c.wide || 10); if (on) { c.sub = E.lvl(c.x, c.z) - c.y; U[c.type](c, E); } const vis = on && !c.hidden; if (c.root.visible !== vis) c.root.visible = vis; if (c.extra && c.extra.visible !== on) c.extra.visible = on; }
     },
     poke: (c, E) => POKE[c.type]?.(c, E)
   };

@@ -1,42 +1,57 @@
 // 一整条海岸：坐标、高度网格、水位，和「一块一块往上接」的规则。每块地长什么样写在 zones/ 里。
 import * as THREE from 'three';
 import { Cloud, K, rnd, rr, noise, fbm, sm, setSeed, bake } from './splat.js';
-import { CELL, NU, NV, U0, V0, V1, ZW } from './grid.js';
+import { CELL, NU, NV, NZ, U0, U1, V0, V1, ZW } from './grid.js';
 
 /* ---------- 坐标：u 朝镜头（朝海），v 朝右 ---------- */
 export const XZ = (u, v) => [(u + v) * .70711, (u - v) * .70711], UV = (x, z) => [(x + z) * .70711, (x - z) * .70711];
-export const LOW = -.62, HIGH = .52;
+export const LOW = -.62, HIGH = .52, SHORE = U0 + ZW, FLOOR = -2.35; // SHORE：岸和浅海的分界；FLOOR：再往下就不铺了，水里早已一片暗
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 export const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // 折线剖面：[[u, 高度], …]，点与点之间平滑过去
 export const profile = P => u => { if (u <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (u < P[i][0]) { const [a, b] = P[i - 1], [c, d] = P[i], t = (u - a) / (c - a); return b + (d - b) * t * t * (3 - 2 * t); } return P[P.length - 1][1]; };
 
-/* ---------- 一块块地，从左到右。由 zones/index.js 填进来 ---------- */
-// 每块地：id name，raw(x,z,u,v) 高度，tint(x,y,z,ny,水位,u,v) 颜色，grain(o,x,z,u,v,y) 细纹，spots 能蹲下看的地方，lights 固定的灯（最多两盏），build(g,h,w) 摆东西
-export const ZONES = [], SPOTS = [], SOLID = [], DECKS = [];
-export function join(list) { list.forEach((z, i) => { z.i = i; z.v0 = V0 + ZW * i; z.v1 = z.v0 + ZW; z.c = z.v0 + ZW / 2; z.ready = z.shown = false; for (const s of z.spots) { s.zone = z; SPOTS.push(s); } z.lights.forEach((l, k) => { l.slot = i % 2 * 2 + k; }); ZONES.push(z); }); }
-export const zoneAt = v => ZONES[clamp(Math.floor((v - V0) / ZW), 0, ZONES.length - 1)];
+/* ---------- 一块块地。由 zones/index.js 填进来 ---------- */
+// 每块地：id name，raw(x,z,u,v) 高度，tint(x,y,z,ny,水位,u,v) 颜色，grain(o,x,z,u,v,y) 细纹，spots 能凑近看的地方，lights 固定的灯（最多两盏），build(g,h,w) 摆东西
+export const ZONES = [], GRID = [], SPOTS = [], SOLID = [], DECKS = [];
+// rows：[岸上那排, 浅海那排]，都是从左到右。浅海那排可以缺（null），缺的地方就是深水
+export function join(rows) {
+  rows.forEach((L, r) => {
+    GRID.push(L); L.forEach((z, c) => {
+      if (!z) return; Object.assign(z, { i: ZONES.length, row: r, col: c, sea: !!r, u0: U0 + ZW * r, v0: V0 + ZW * c, ready: false, shown: false }); z.u1 = z.u0 + ZW; z.v1 = z.v0 + ZW; z.cu = z.u0 + ZW / 2; z.c = z.v0 + ZW / 2;
+      for (const s of z.spots) { s.zone = z; SPOTS.push(s); } z.lights.forEach((l, k) => { l.slot = (c + r) % 2 * 2 + k; }); ZONES.push(z);
+    });
+  });
+}
+export const zoneAt = (u, v) => { const c = clamp(Math.floor((v - V0) / ZW), 0, NZ - 1); return (u > SHORE && GRID[1]?.[c]) || GRID[0][c]; };
+// 离一块地有多远，站在里面就是 0
+export const away = (z, u, v) => Math.max(z.u0 - u, u - z.u1, z.v0 - v, v - z.v1, 0);
 // 两块地的交界不是一条直线。返回 [左边是第几块, 右边那块占多少]
 const wob = (x, z) => (noise(x * .5, 11, z * .5) - .5) * 2.4 + (noise(x * 1.7, 12, z * 1.7) - .5) * .8;
-export function blend(x, z, v) { const d = (v - V0) / ZW, f = d - Math.floor(d); if (f > .24 && f < .76) return [clamp(Math.floor(d), 0, ZONES.length - 1), 0]; const w = (v + wob(x, z) - V0) / ZW, k = Math.round(w) - 1, n = ZONES.length; if (k < 0) return [0, 0]; if (k >= n - 1) return [n - 1, 0]; const t = sm(-.11, .11, w - k - 1); return t >= 1 ? [k + 1, 0] : [k, t]; }
-export const matAt = (x, z, v = UV(x, z)[1]) => { const [k, t] = blend(x, z, v); return t > .5 + (noise(x * 2.6, 13, z * 2.6) - .5) * .5 ? k + 1 : k; };
+export function blend(x, z, v) { const d = (v - V0) / ZW, f = d - Math.floor(d); if (f > .24 && f < .76) return [clamp(Math.floor(d), 0, NZ - 1), 0]; const w = (v + wob(x, z) - V0) / ZW, k = Math.round(w) - 1, n = NZ; if (k < 0) return [0, 0]; if (k >= n - 1) return [n - 1, 0]; const t = sm(-.11, .11, w - k - 1); return t >= 1 ? [k + 1, 0] : [k, t]; }
+// 岸和浅海的交界也歪歪扭扭。这里归哪一排
+const outer = (x, z, u) => { if (u < SHORE - 1.6) return 0; if (u > SHORE + 1.6) return 1; return u + (noise(x * .6, 21, z * .6) - .5) * 2 + (noise(x * 2.6, 23, z * 2.6) - .5) * 1.1 > SHORE ? 1 : 0; };
+export function matAt(x, z, u, v) { if (v === undefined) [u, v] = UV(x, z); const [k, t] = blend(x, z, v), c = t > .5 + (noise(x * 2.6, 13, z * 2.6) - .5) * .5 ? k + 1 : k; return (outer(x, z, u) && GRID[1]?.[c]) || GRID[0][c]; }
 // 沙子挂不住陡坡：交界处坡一陡就露出旁边那块地的石头
-const steep = (x, z, v, ny) => { const k = matAt(x, z, v); if (ny > .84 || ZONES[k].rock) return k; const [a, t] = blend(x, z, v); return t <= 0 ? k : ZONES[a].rock ? a : ZONES[a + 1].rock ? a + 1 : k; };
-export const rocky = (x, z) => !!ZONES[matAt(x, z)].rock;
+const steep = (x, z, u, v, ny) => { const k = matAt(x, z, u, v); if (ny > .84 || k.rock) return k; const [a, t] = blend(x, z, v), L = GRID[k.row]; return t <= 0 ? k : L[a]?.rock ? L[a] : L[a + 1]?.rock ? L[a + 1] : k; };
+export const rocky = (x, z) => !!matAt(x, z).rock;
+const smax = (a, b, k) => { const h = clamp(.5 + .5 * (a - b) / k); return b + (a - b) * h + k * h * (1 - h); };
+// 一排地在这里的高度，左右两块平滑接上
+const line = (r, x, z, u, v) => { const L = GRID[r], [k, t] = blend(x, z, v), f = c => L?.[c] ? L[c].raw(x, z, u, v) : -1.9, h = f(k); return t > 0 ? h + (f(k + 1) - h) * t : h; };
 function raw(x, z) {
-  const [u, v] = UV(x, z), [k, t] = blend(x, z, v); let h = ZONES[k].raw(x, z, u, v); if (t > 0) h += (ZONES[k + 1].raw(x, z, u, v) - h) * t;
-  if (u < -6.1) h = lerp(h, Math.min(h, -1.7), sm(-6.15, -6.85, u)); // 背后也斜下去，转过镜头看不到切口
-  const e = Math.min(v - V0, V1 - v) + wob(x, z) * .5; return e < 2.4 ? lerp(h, Math.min(h, -1.7), sm(2.4, .5, e)) : h; // 整条海岸的两头沉进海里
+  const [u, v] = UV(x, z); let h; if (u < 3) h = line(0, x, z, u, v); else { const b = line(1, x, z, u, v) - 2.2 * sm(4.8, 3.2, u); h = u > SHORE + 2 ? b : smax(line(0, x, z, u, v), b, .16); } // 岸往下斜，碰到浅海的底就接着往外铺
+  if (u < -6.1) h = lerp(h, Math.min(h, -2.7), sm(-6.15, -6.85, u)); // 背后也斜下去，转过镜头看不到切口
+  if (u > U1 - 3.4) h = lerp(h, Math.min(h, -2.8), sm(U1 - 2.8, U1 - .7, u + wob(x, z) * .35)); // 最外面往深处去。人游到 U1 - 2.6 为止，所以游得到的地方都只有两米上下
+  const e = Math.min(v - V0, V1 - v) + wob(x, z) * .5, k = sm(SHORE - 1, SHORE + 1, u); return e < 2.4 ? lerp(h, Math.min(h, -2.7), sm(lerp(2.4, 1.5, k), lerp(.5, .2, k), e)) : h; // 整条海岸的两头沉进海里
 }
 
 /* ---------- 高度和水位 ---------- */
-export const H = new Float32Array(NU * NV).fill(-3), LEV = new Float32Array(NU * NV).fill(-9); const row = new Uint8Array(NV);
-export const TEX = t => { for (let i = 0; i < NU * NV; i++) { t[i * 2] = LEV[i]; t[i * 2 + 1] = H[i]; } };
+export const H = new Float32Array(NU * NV).fill(-3), LEV = new Float32Array(NU * NV).fill(-9);
 const uAt = i => U0 + (i + .5) * CELL, vAt = j => V0 + (j + .5) * CELL;
 export function height(x, z) { const a = clamp(((x + z) * .70711 - U0) / CELL - .5, 0, NU - 1.001), b = clamp(((x - z) * .70711 - V0) / CELL - .5, 0, NV - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, o = j * NU + i; return (H[o] * (1 - u) + H[o + 1] * u) * (1 - v) + (H[o + NU] * (1 - u) + H[o + NU + 1] * u) * v; }
 export const pool = (x, z) => LEV[clamp(((x - z) * .70711 - V0) / CELL | 0, 0, NV - 1) * NU + clamp(((x + z) * .70711 - U0) / CELL | 0, 0, NU - 1)];
 export function normal(x, z, e = .05) { return new THREE.Vector3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); }
-export const near = (x, z, m = 1) => { const [u, v] = UV(x, z); return SPOTS.some(p => p.dep && Math.abs(v - p.v) < 9 && Math.hypot((u - p.u) / p.ru, (v - p.v) / p.rv) < m); };
+export const near = (x, z, m = 1) => { const [u, v] = UV(x, z); return SPOTS.some(p => (p.dep || p.zone.sea) && Math.abs(v - p.v) < 9 && Math.hypot((u - p.u) / p.ru, (v - p.v) / p.rv) < m); };
 
 // 小顶堆，灌水和找路都用它
 export class Heap {
@@ -44,27 +59,29 @@ export class Heap {
   push(k, v) { let i = this.n++; if (i >= this.k.length) { const a = new Float64Array(i * 2), b = new Int32Array(i * 2); a.set(this.k); b.set(this.v); this.k = a; this.v = b; } while (i) { const p = i - 1 >> 1; if (this.k[p] <= k) break; this.k[i] = this.k[p]; this.v[i] = this.v[p]; i = p; } this.k[i] = k; this.v[i] = v; }
   pop() { const { k, v } = this, top = v[0], n = --this.n; this.key = k[0]; if (n) { const a = k[n], b = v[n]; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && k[c + 1] < k[c]) c++; if (k[c] >= a) break; k[i] = k[c]; v[i] = v[c]; i = c; } k[i] = a; v[i] = b; } return top; }
 }
-/* 从海边往里「灌水」：到一个点必须翻过的最低石坎，就是那里能留住的水位 */
+// 一块地占哪些格子：u 方向 [p, q)，v 方向 [a, b)
+const cells = z => [z.u0 - U0, z.u1 - U0, z.v0 - V0, z.v1 - V0].map(x => Math.round(x / CELL));
+/* 先算这块地（连同外面一圈）有多高。岸上的再从海边往里「灌水」：到一个点必须翻过的最低石坎，就是那里能留住的水位 */
 function* flood(z) {
-  const M = Math.round(1.4 / CELL), a = Math.round((z.v0 - V0) / CELL), b = Math.round((z.v1 - V0) / CELL), j0 = Math.max(0, a - M), n = Math.min(NV, b + M) - j0, S = NU * n;
-  for (let j = j0; j < j0 + n; j++) { if (row[j]) continue; row[j] = 1; const v = vAt(j); for (let i = 0; i < NU; i++) { const [x, y] = XZ(uAt(i), v); H[j * NU + i] = raw(x, y); } if (j % 2) yield; }
-  const h = H.subarray(j0 * NU, (j0 + n) * NU), F = new Float32Array(S).fill(1e9), hp = new Heap(8192);
-  const seed = c => { if (F[c] > 1e8) { F[c] = h[c]; hp.push(h[c], c); } }; for (let i = 0; i < NU; i++) { seed(i); seed((n - 1) * NU + i); } for (let j = 0; j < n; j++) { seed(j * NU); seed(j * NU + NU - 1); }
-  let it = 0; const D = [1, -1, NU, -NU]; while (hp.n) { if (++it % 3000 === 0) yield; const c = hp.pop(), v = hp.key; if (v > F[c]) continue; const x = c % NU; for (let d = 0; d < 4; d++) { if ((d === 0 && x === NU - 1) || (d === 1 && !x)) continue; const m = c + D[d]; if (m < 0 || m >= S) continue; const w = v > h[m] ? v : h[m]; if (w < F[m]) { F[m] = w; hp.push(w, m); } } }
+  const M = Math.round(1.4 / CELL), [p, q, a, b] = cells(z), j0 = Math.max(0, a - M), n = Math.min(NV, b + M) - j0, i0 = Math.max(0, p - M), W = Math.min(NU, q + M) - i0, S = W * n, h = new Float32Array(S);
+  for (let j = 0; j < n; j++) { const v = vAt(j0 + j), o = (j0 + j) * NU + i0; for (let i = 0; i < W; i++) { if (H[o + i] === -3) { const [x, y] = XZ(uAt(i0 + i), v); H[o + i] = raw(x, y); } h[j * W + i] = H[o + i]; } if (j % 2) yield; }
+  if (z.sea) return; const F = new Float32Array(S).fill(1e9), hp = new Heap(8192);
+  const seed = c => { if (F[c] > 1e8) { F[c] = h[c]; hp.push(h[c], c); } }; for (let i = 0; i < W; i++) { seed(i); seed((n - 1) * W + i); } for (let j = 0; j < n; j++) { seed(j * W); seed(j * W + W - 1); }
+  let it = 0; const D = [1, -1, W, -W]; while (hp.n) { if (++it % 3000 === 0) yield; const c = hp.pop(), v = hp.key; if (v > F[c]) continue; const x = c % W; for (let d = 0; d < 4; d++) { if ((d === 0 && x === W - 1) || (d === 1 && !x)) continue; const m = c + D[d]; if (m < 0 || m >= S) continue; const w = v > h[m] ? v : h[m]; if (w < F[m]) { F[m] = w; hp.push(w, m); } } }
   // 连成片的才算水池，太浅太小的不要
   const seen = new Uint8Array(S); let L = new Float32Array(S).fill(-9); yield;
   for (let s = 0; s < S; s++) {
     if (s % 40000 === 0) yield; if (seen[s] || F[s] - h[s] < .006) continue; const q = [s], l = F[s]; seen[s] = 1; let mx = 0;
     for (let k = 0; k < q.length; k++) { const c = q[k]; mx = Math.max(mx, F[c] - h[c]); for (const d of D) { const m = c + d; if (m >= 0 && m < S && !seen[m] && F[m] - h[m] >= .006 && Math.abs(F[m] - l) < .002) { seen[m] = 1; q.push(m); } } }
-    if (mx < .045 || q.length < 90) continue; for (const c of q) L[c] = l - .008;
+    if (mx < .045 || q.length < 90 || l < LOW) continue; for (const c of q) L[c] = l - .008; // 比最低潮还低的坑一直在海里，不算
   }
   // 往岸上多铺几格，让水面能碰到石头；下坡的方向不铺，免得悬空
-  for (let r = 0; r < 3; r++) { yield; const o = L.slice(); for (let c = NU; c < S - NU; c++) if (o[c] < -8) for (const d of D) if (o[c + d] > -8 && h[c] >= o[c + d] - .004) { L[c] = o[c + d]; break; } }
-  LEV.set(L.subarray((a - j0) * NU, (b - j0) * NU), a * NU);
+  for (let r = 0; r < 3; r++) { yield; const o = L.slice(); for (let c = W; c < S - W; c++) if (o[c] < -8) for (const d of D) if (o[c + d] > -8 && h[c] >= o[c + d] - .004) { L[c] = o[c + d]; break; } }
+  for (let j = a; j < b; j++) { const o = (j - j0) * W + p - i0; LEV.set(L.subarray(o, o + q - p), j * NU + p); }
 }
 export function poolGeometry(zn) { // 每个池子一层平的水面，按行合并
-  const p = [], ix = [], a = Math.round((zn.v0 - V0) / CELL), b = Math.round((zn.v1 - V0) / CELL);
-  for (let j = a; j < b; j++) for (let i = 0; i < NU; i++) { const L = LEV[j * NU + i]; if (L < -8) continue; let e = i; while (e < NU && LEV[j * NU + e] === L) e++; const n = p.length / 3, u0 = U0 + i * CELL, u1 = U0 + e * CELL, v0 = V0 + j * CELL, v1 = v0 + CELL; for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) { const [x, z] = XZ(u, v); p.push(x, L, z); } ix.push(n, n + 1, n + 2, n, n + 2, n + 3); i = e - 1; }
+  const p = [], ix = [], [i0, i1, a, b] = cells(zn);
+  for (let j = a; j < b; j++) for (let i = i0; i < i1; i++) { const L = LEV[j * NU + i]; if (L < -8) continue; let e = i; while (e < i1 && LEV[j * NU + e] === L) e++; const n = p.length / 3, u0 = U0 + i * CELL, u1 = U0 + e * CELL, v0 = V0 + j * CELL, v1 = v0 + CELL; for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) { const [x, z] = XZ(u, v); p.push(x, L, z); } ix.push(n, n + 1, n + 2, n, n + 2, n + 3); i = e - 1; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeBoundingSphere(); return g;
 }
 
@@ -95,18 +112,18 @@ export function sandstone(x, y, z, ny) {
 /* ---------- 铺地面 ---------- */
 const O = {}, bump = (o, x, z) => { o.bx = (noise(x * 14, 3, z * 14) - .5) * .56; o.bz = (noise(x * 14 + 40, 3, z * 14) - .5) * .56; };
 function* terrain(g, zn) {
-  const S0 = .033, e = .02, Q = .70711;
+  const S0 = zn.sea ? .040 : .033, W0 = zn.sea ? 1.32 : 1.05, e = .02, Q = .70711; // 海底的片大一圈：潜在水里看，没有别的东西替它补缝
   for (let v = zn.v0; v < zn.v1 - .001; v += S0) {
-    yield; for (let u = -6.9; u < 6.9; u += S0) {
-      const [x, z] = XZ(u, v), h0 = height(x, z); if (h0 < -1.42 || zn.own?.(x, z, u, v)) continue; const deep = h0 < -.85, D = near(x, z, 1.2) ? 2 : 1, sp = S0 / D; if (deep && (Math.round(u / S0) + Math.round(v / S0)) % 2) continue; // 深处隔着水，片大一点看不出来
+    yield; for (let u = zn.u0 + (zn.sea ? 0 : .1); u < zn.u1 - .001; u += S0) {
+      const [x, z] = XZ(u, v), h0 = height(x, z); if (h0 < FLOOR || zn.own?.(x, z, u, v)) continue; const deep = h0 < -1.75, D = near(x, z, 1.2) ? 2 : 1, sp = S0 / D; const W = h0 < -.5 ? 1.32 : W0; if (deep && (Math.round(u / S0) + Math.round(v / S0)) % 2) continue; // 深处隔着水，片大一点看不出来
       for (let a = 0; a < D; a++) for (let b = 0; b < D; b++) {
         const U = u + (a + .5) * sp, V = v + (b + .5) * sp, X = (U + V) * Q, Z = (U - V) * Q, gx = (height(X + e, Z) - height(X - e, Z)) / (2 * e), gz = (height(X, Z + e) - height(X, Z - e)) / (2 * e), gl = Math.hypot(gx, gz), n = Math.min(60, Math.max(1, Math.ceil(Math.sqrt(1 + gl * gl) / 1.05))), nl = 1 / Math.sqrt(1 + gl * gl);
         for (let k = 0; k < n; k++) {
-          const t = ((k + .5) / n - .5) * sp, px = X + (gl ? gx / gl : 0) * t + rr(-.15, .15) * sp, pz = Z + (gl ? gz / gl : 0) * t + rr(-.15, .15) * sp, py = height(px, pz), pv = (px - pz) * Q, zk = ZONES[steep(px, pz, pv, nl)];
+          const t = ((k + .5) / n - .5) * sp, px = X + (gl ? gx / gl : 0) * t + rr(-.15, .15) * sp, pz = Z + (gl ? gz / gl : 0) * t + rr(-.15, .15) * sp, py = height(px, pz), pu = (px + pz) * Q, pv = (px - pz) * Q, zk = steep(px, pz, pu, pv, nl);
           // 细碎的凹凸只改法线，不改位置
           O.su = O.sv = 1; O.along = 0; (zk.grain || bump)(O, px, pz, U, pv, py); let nx = -gx * nl + O.bx, ny = nl, nz = -gz * nl + O.bz; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
           let tx = 1, ty = 0, tz = 0; if (gl > .15 && !O.along) { tx = -gz / gl; tz = gx / gl; } else { if (O.along) { tx = Q; tz = -Q; } const q = nx * tx + nz * tz; tx -= nx * q; ty -= ny * q; tz -= nz * q; const m = Math.hypot(tx, ty, tz); tx /= m; ty /= m; tz /= m; }
-          const c = zk.tint(px, py, pz, nl, pool(px, pz), U, pv), j = zk.rock ? .95 + rnd() * .1 : .985 + rnd() * .03; g.push(px, py, pz, nx, ny, nz, tx, ty, tz, sp * (deep ? 1.6 : 1.05) * O.su, sp * (deep ? 1.5 : n > 1 ? .95 : 1.05) * O.sv, c[0] * j, c[1] * j, c[2] * j, 0, K.HARD, 0);
+          const c = zk.tint(px, py, pz, nl, pool(px, pz), U, pv), j = zk.rock ? .95 + rnd() * .1 : .985 + rnd() * .03; g.push(px, py, pz, nx, ny, nz, tx, ty, tz, sp * (deep ? 1.6 : W) * O.su, sp * (deep ? 1.5 : n > 1 ? W * .9 : W) * O.sv, c[0] * j, c[1] * j, c[2] * j, 0, K.HARD, 0);
         }
       }
     }
@@ -122,7 +139,7 @@ export function stick(c, x, z, dy, yaw, f, y) {
 }
 // 圆石头：球面按噪声推出棱角。col 给了就用它上色（会动的石头），没给就按那块地的石头色
 export function boulder(c, x, y, z, rx, ry, rz, sp, sd, col) {
-  const nn = Math.round(4 * Math.PI * Math.pow((rx * ry * rz), 2 / 3) / sp / sp * 1.2), R = (a, b, d) => .74 + .44 * noise(a * 1.5 + sd, b * 1.5, d * 1.5) + .10 * noise(a * 4 + sd, b * 4, d * 4), zk = !col && ZONES[matAt(x, z)], [u, v] = UV(x, z), tint = col ? 0 : (zk.stone || zk.tint);
+  const nn = Math.round(4 * Math.PI * Math.pow((rx * ry * rz), 2 / 3) / sp / sp * 1.2), R = (a, b, d) => .74 + .44 * noise(a * 1.5 + sd, b * 1.5, d * 1.5) + .10 * noise(a * 4 + sd, b * 4, d * 4), zk = !col && matAt(x, z), [u, v] = UV(x, z), tint = col ? 0 : (zk.stone || zk.tint);
   for (let i = 0; i < nn; i++) {
     const b = 1 - 2 * (i + .5) / nn, r = Math.sqrt(1 - b * b), an = i * 2.39996, a = Math.cos(an) * r, d = Math.sin(an) * r, q = R(a, b, d); if (!col && y + b * ry * q < height(x + a * rx * q, z + d * rz * q) - .03) continue;
     const e = .12; let nx = a / rx + (R(a - e, b, d) - R(a + e, b, d)) / rx * 2.2, ny = b / ry + (R(a, b - e, d) - R(a, b + e, d)) / ry * 2.2, nz = d / rz + (R(a, b, d - e) - R(a, b, d + e)) / rz * 2.2; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
@@ -139,5 +156,5 @@ export const deck = (a, b, w, y0, y1 = y0) => DECKS.push({ a, b, w, y0, y1, l: M
 export function* buildZone(z) {
   yield '一层一层垒石头'; yield* flood(z); setSeed(11 + z.i * 100); const g = new Cloud(1 << 18), h = new Cloud(1 << 17), w = new Cloud(1 << 17); yield* terrain(g, z);
   yield '等海藻长起来'; setSeed(23 + z.i * 100); yield* z.build(g, h, w);
-  yield '算每一片的光'; yield* bake([g, h, w], z.lights, z.v0, z.v1, (u, v) => { const [x, y] = XZ(u, v); return height(x, y); }); return { ground: g, hard: h, veg: w };
+  yield '算每一片的光'; yield* bake([g, h, w], z, (u, v) => { const [x, y] = XZ(u, v); return height(x, y); }); return { ground: g, hard: h, veg: w };
 }

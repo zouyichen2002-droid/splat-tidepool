@@ -1,7 +1,6 @@
 // 海草湾里的动物。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
-import { XZ, UV, height, normal, pool, clamp, lerp } from '../coast.js';
-import { YAW } from '../props.js';
+import { XZ, height, pool, clamp, lerp } from '../coast.js';
 import { V0, ZW } from '../grid.js';
 import { common } from './common.js';
 import { V, G, damp, turn, m, any, dist, strand, bird } from './kit.js';

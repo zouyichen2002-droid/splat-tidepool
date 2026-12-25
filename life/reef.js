@@ -1,6 +1,6 @@
 // 退潮礁上的动物。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
-import { XZ, height, normal, pool, boulder, clamp, lerp } from '../coast.js';
+import { XZ, height, pool, boulder, clamp, lerp } from '../coast.js';
 import { shell } from '../growth.js';
 import { PITS } from '../zones/reef.js';
 import { common } from './common.js';

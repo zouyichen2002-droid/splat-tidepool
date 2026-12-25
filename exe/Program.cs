@@ -110,7 +110,7 @@ class GameForm : Form
             WriteIfChanged(Path.Combine(app, "index.html"), Program.Resource("game.html"));
             WriteIfChanged(Path.Combine(bin, "WebView2Loader.dll"), Program.Resource("WebView2Loader.dll"));
             CoreWebView2Environment.SetLoaderDllFolderPath(bin);
-            // half a million splats: on a laptop with two graphics cards, ask for the faster one
+            // millions of splats: on a laptop with two graphics cards, ask for the faster one
             string flags = "--force_high_performance_gpu" + (debugPort > 0 ? " --remote-debugging-port=" + debugPort : "");
             CoreWebView2EnvironmentOptions options = new CoreWebView2EnvironmentOptions(flags);
             CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(root, "data"), options);

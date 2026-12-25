@@ -1,12 +1,10 @@
 // 石拱湾的动物，和会响的石柱。
-import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
+import { Cloud, K, rr, noise, sm } from '../splat.js';
 import { XZ, height, pool, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { AV, cellAt, topOf } from '../zones/arch.js';
 import { common } from './common.js';
-import { V, G, damp, turn, m, any, dist, strand, bird, anemone as flower } from './kit.js';
+import { G, damp, m, any, dist, strand, bird, anemone as flower } from './kit.js';
 
-const C = V0 + ZW * 3.5;
 export const notes = [
   ['column', '石柱', '六角水洼边，挨个敲一敲石柱', '一根一个音。连着敲下去，是一段旋律。', '岩浆冷下来会往里缩，就裂成了一根根柱子。2018 年，利物浦大学的人把玄武岩重新加热再冷却，发现它在 840 到 890 度时就裂开了。你敲出来的是《赫布里底》序曲的开头：1829 年，门德尔松去看长满石柱的芬格尔洞，那趟旅行的信里写下了它。'],
   ['cupcoral', '橙杯珊瑚', '海蚀洞的水池里，碰一下橙色的小花', '小花一朵朵缩回硬硬的杯子里。', '它是石珊瑚，一只住一个杯子，不连成一片。小宝宝不会游远，在石头上爬几天就住下。1981 年有人量过：平均离妈妈不到半米。'],

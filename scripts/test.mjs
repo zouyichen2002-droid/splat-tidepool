@@ -1,11 +1,12 @@
-// 不开浏览器，在 Node 里把整条海岸铺出来，然后检查：池子存得住水、动物待在该待的地方、路走得通、
-// 每一条手记都做得到；什么都不碰的时候，一条也不该自己冒出来。
+// 不开浏览器，在 Node 里把整条海岸和前面的浅海铺出来，然后检查：池子存得住水、海底不比两米深、动物待在该待的地方、
+// 路走得通也游得通、每一条手记都做得到（海里的在最低潮和最高潮各做一遍）；什么都不碰的时候，一条也不该自己冒出来。
 // 改了地形或动物以后跑一遍，能发现「池子漏水」「动物掉到水外面」「路断了」「这一条再也触发不了」。
 // 动物的行为里有随机数，这里换成固定的一串，每次跑结果都一样；想换一串就 SEED=7 npm test。
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
-import { ZONES, SPOTS, buildZone, height, pool, XZ, UV, LOW, HIGH } from '../coast.js';
-import { route, foot, blocked, refuge } from '../walk.js';
+import { ZONES, GRID, SPOTS, SHORE, buildZone, height, pool, XZ, UV, LOW, HIGH } from '../coast.js';
+import { route, foot, blocked, SWIM } from '../walk.js';
+import { U1, V0, V1 } from '../grid.js';
 import '../zones/index.js';
 import { makeLife } from '../life/kit.js';
 
@@ -16,22 +17,24 @@ Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const mesh = c => { const m = new THREE.Mesh(new THREE.BufferGeometry()); for (const [k, s] of [['aPos', 3], ['aN', 4], ['aT', 4], ['aS', 4], ['aC', 4]]) m.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(c.n * s), s)); for (let i = 0; i < c.n; i++) m.geometry.attributes.aPos.setXYZ(i, c.f[i * 18], c.f[i * 18 + 1], c.f[i * 18 + 2]); return m; };
 const soft = c => Object.assign(mesh(c), { u: { uOpen: { value: 1 }, uBend: { value: new THREE.Vector3() }, uWag: { value: 0 } } });
 
-/* 到一块地去：人、手指、潮水和天色都由脚本来动 */
+/* 到一块地去：人、手指、潮水和天色都由脚本来动。at 是镜头对着的地方，动物离它近才会动 */
 const DT = 1 / 30, nop = () => { };
-function visit(z) {
-  const life = makeLife({ scene: new THREE.Scene(), mesh, soft }, {}), got = new Set(), me = { x: 0, y: 0, z: 0, u: 0, v: 0, still: 0, focus: null }, pt = { on: false, x: 0, z: 0, v: 0 }; for (const _ of life.populate(z));
-  const E = { t: 0, dt: DT, night: 0, sea: LOW, rising: 0, me, pt, foot, now: () => E.t, note: k => got.add(k), see: k => got.add(k), lvl: (x, y) => Math.max(pool(x, y), E.sea), rip: nop, say: nop, blip: nop, splash: nop, ink: nop };
+function visit(z, sea = LOW) {
+  const life = makeLife({ scene: new THREE.Scene(), mesh, soft }, {}), got = new Set(), me = { x: 0, y: 0, z: 0, u: 0, v: 0, still: 0, focus: null }, pt = { on: false, x: 0, z: 0, v: 0 }; let at = z.start; for (const _ of life.populate(z));
+  const E = { t: 0, dt: DT, night: 0, sea, rising: 0, dive: 0, me, pt, foot, now: () => E.t, note: k => got.add(k), see: k => got.add(k), lvl: (x, y) => Math.max(pool(x, y), E.sea), rip: nop, say: nop, blip: nop, splash: nop, ink: nop, puff: nop, beat: nop };
   const S = {
-    life, got, E, all: k => life.all.filter(c => c.type === k && !c.hidden),
-    frame() { E.t += DT; me.still += DT; life.update(E, me.v); }, run(s) { for (let i = 0; i < s / DT; i++) S.frame(); },
+    life, got, E, z, all: k => life.all.filter(c => c.type === k && !c.hidden),
+    frame() { E.t += DT; me.still += DT; life.update(E, ...at); }, run(s) { for (let i = 0; i < s / DT; i++) S.frame(); },
     until(k, s) { for (let i = 0; i < s / DT && !got.has(k); i++) S.frame(); },
-    stand(u, v) { [me.u, me.v] = [u, v]; [me.x, me.z] = XZ(u, v); me.y = foot(me.x, me.z); me.still = 0; me.focus = null; S.run(1); },
+    stand(u, v) { at = [me.u, me.v] = [u, v]; [me.x, me.z] = XZ(u, v); const g = foot(me.x, me.z, z.sea); E.dive = E.sea - g > SWIM ? 1 : 0; me.y = E.dive ? Math.min(g + .44, E.sea - .2) : g; me.still = 0; me.focus = null; S.run(1); },
     crouch(id) { const p = SPOTS.find(p => p.id === id); S.stand(...p.stand); me.focus = p; S.run(1); },
     // 和页面里一样：蹲着只碰得到眼前这一处的，站着只碰得到远处的大家伙
     poke(c) { if (!c) throw '找不到它'; if (!(me.focus ? c.pid === me.focus.id || c.any : c.far)) throw '在这里碰不到它'; life.poke(c, E); S.run(.2); },
     point(x, y) { pt.v += ((pt.on ? Math.hypot(x - pt.x, y - pt.z) / DT : 0) - pt.v) * .35; pt.on = true; pt.x = x; pt.z = y; S.frame(); }, away() { pt.on = false; pt.v = 0; },
+    hold(x, y, s) { for (let i = 0; i < s / DT; i++) S.point(x, y); }, // 手指停在一个地方
     stir(c, s, r) { for (let i = 0; i < s / DT; i++) S.point(c.x + Math.sin(i * .8) * r, c.z + Math.cos(i * .6) * r); S.away(); },
-    not(k, why) { if (got.has(k)) throw why; }
+    not(k, why) { if (got.has(k)) throw why; },
+    leave() { me.x = me.z = me.v = 99; me.u = -99; E.dive = 0; } // 人走开，镜头还留在这里
   };
   S.stand(...z.start); S.run(3); return S;
 }
@@ -57,34 +60,65 @@ const DO = {
   cormorant(S) { S.poke(S.all('cormorant')[0]); }, seal(S) { S.poke(S.all('seal')[0]); },
   worm(S) { S.crouch('stump'); S.run(4); const c = S.all('worm')[0]; S.point(c.x, c.z); S.point(c.x, c.z); },
   pot(S) { S.crouch('pot'); const c = S.all('pot')[0]; S.poke(c); S.run(4); S.poke(c); S.run(1.5); S.not('pot', '还没放回去就记下了'); S.poke(c); S.run(3); },
-  crow(S) { S.stand(-3.2, 28.4); S.until('crow', 60); }
+  crow(S) { S.stand(-3.2, 28.4); S.until('crow', 60); },
+  grunion(S) { S.E.sea = .4; S.stand(-2.6, S.z.c + 2.8); S.run(20); S.not('grunion', '白天就上岸了'); S.E.night = 1; S.E.sea = LOW; S.run(20); S.not('grunion', '退着潮就上岸了'); S.E.sea = .4; S.until('grunion', 40); },
+  /* 海草床 */
+  scallop(S) { S.crouch('scallop'); S.poke(S.all('scallop')[0]); S.until('scallop', 5); },
+  stickle(S) { S.crouch('nest'); const n = S.all('nest')[0]; S.hold(n.x + .08, n.z, 3); },
+  whale(S) { S.E.sea = LOW; S.stand(13, S.z.c); S.run(40); S.not('whale', '潮水还低，它就进来了'); S.E.sea = .4; S.until('whale', 90); },
+  /* 沙底 */
+  flounder(S) { S.crouch('board'); const c = S.all('flounder')[0], [x, z] = XZ(S.E.me.focus.u, S.E.me.focus.v); for (let i = 0; i < 4 && !S.got.has('flounder'); i++) { const l = Math.hypot(c.x - x, c.z - z) || 1; S.point(c.x + (c.x - x) / l * .06, c.z + (c.z - z) / l * .06); S.poke(c); S.away(); S.until('flounder', 9); } },
+  leopard(S) { S.stand(13, S.z.c); S.until('leopard', 90); },
+  batray(S) { S.crouch('pit'); S.poke(S.all('batray')[0]); S.until('batray', 6); },
+  /* 海带林 */
+  otter(S) { S.poke(S.all('otter')[0]); S.not('otter', '还没敲开就记下了'); S.until('otter', 15); },
+  gari(S) { S.crouch('plot'); const [x, z] = [S.all('gari')[0].x, S.all('gari')[0].z]; for (const c of S.all('gurch').sort((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z))) { S.poke(c); S.until('gari', 12); if (S.got.has('gari')) break; } },
+  swell(S) { S.crouch('purse'); const c = S.all('swell')[0]; S.hold(c.x, c.z, .3); S.not('swell', '一碰就记下了'); S.hold(c.x, c.z, 3); },
+  /* 暗礁 */
+  wolfeel(S) { S.crouch('den'); S.poke(S.all('feed')[0]); S.until('wolfeel', 8); },
+  shawl(S) { S.crouch('wall'); S.poke(S.all('shawl')[0]); S.until('shawl', 7); },
+  berry(S) { S.crouch('wall'); const p = S.all('berry')[0].fp[0]; S.hold(p[0], p[1], 3); S.not('berry', '白天就亮了'); S.E.night = 1; S.hold(p[0], p[1], 4); },
+  /* 桥桩下 */
+  shiner(S) { S.poke(S.all('shiner')[0]); S.until('shiner', 8); },
+  toad(S) { S.crouch('nest2'); const c = S.all('toad')[0]; S.poke(c); S.not('toad', '白天就哼上了'); S.E.night = 1; S.run(4); S.poke(c); },
+  bottle(S) { S.crouch('bottle'); S.poke(S.all('bottle')[0]); S.not('bottle', '门还没堵上就记下了'); S.until('bottle', 8); }
 };
 const simple = k => S => { const c = S.all(k)[0]; if (!c) throw '找不到它'; S.crouch(c.pid); S.poke(c); };
 
 /* ---------- 开始 ---------- */
 let n = 0; const t0 = performance.now(); for (const z of ZONES) { let w; const it = buildZone(z); for (let r; !(r = it.next()).done || (w = r.value, 0);); n += w.ground.n + w.hard.n + w.veg.n; z.ready = z.shown = true; }
-console.log(`${ZONES.map(z => z.name).join('、')}，一共 ${(n / 1e4).toFixed(0)} 万片，铺了 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`);
+console.log(`${ZONES.map(z => z.name).join('、')}，不算动物一共 ${(n / 1e4).toFixed(0)} 万片，铺了 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`);
 
 for (const p of SPOTS) if (p.dep) { const [x, z] = XZ(p.u, p.v), d = pool(x, z) - height(x, z); check(d > .08, `${p.name}存得住水`, `中间深 ${(d * 100).toFixed(0)} 厘米`); }
 
-const WET = ['anemone', 'clone', 'urchin', 'slug', 'hermit', 'empty', 'sculpin', 'stone', 'jelly', 'eelgrass', 'pipe', 'melibe', 'dollar', 'moon', 'cupcoral', 'plumose'], DRY = ['limpet', 'winkle', 'mussel', 'goose', 'katy', 'palm', 'cormorant', 'crow', 'heron', 'ghost', 'gaper', 'pile'];
+// 浅海：游得到的地方，最高潮的时候也就两米上下（鲸和鳐挖的坑再深一点）。再往外是暗下去的陡坡，游不过去
+for (const z of ZONES) if (z.sea) { let deep = 0; for (let u = SHORE + .2; u < U1 - 2.6; u += .1) for (let v = Math.max(z.v0, V0 + 1.6); v < Math.min(z.v1, V1 - 1.6); v += .1) deep = Math.max(deep, HIGH - height(...XZ(u, v))); check(deep < 2.25, `${z.name}只有两米上下深`, `最高潮时最深 ${deep.toFixed(2)} 米`); }
+
+const WET = ['anemone', 'clone', 'urchin', 'slug', 'hermit', 'empty', 'sculpin', 'stone', 'jelly', 'eelgrass', 'pipe', 'melibe', 'dollar', 'moon', 'cupcoral', 'plumose'], DRY = ['limpet', 'winkle', 'mussel', 'goose', 'katy', 'palm', 'cormorant', 'crow', 'heron', 'ghost', 'gaper', 'pile'], FLOAT = ['otter'], WALL = ['berry', 'squirt', 'plumose']; // WALL：长在石壁和桩子侧面的
 for (const z of ZONES) {
-  const S = visit(z), out = S.life.all.filter(c => { const p = c.root.position, w = pool(c.x, c.z), g = height(c.x, c.z); return ![c.x, c.z, p.x, p.y, p.z].every(Number.isFinite) || (WET.includes(c.type) && w - g < .02) || (DRY.includes(c.type) && w - g > (c.type === 'heron' ? .5 : .02)); });
-  check(!out.length, `${z.name}的 ${S.life.all.length} 只动物都在该在的地方`, out.map(c => `${c.type}@${c.pid}`).join(' '));
+  const S = visit(z), out = S.life.all.filter(c => {
+    const p = c.root.position, w = pool(c.x, c.z), g = height(c.x, c.z); if (![c.x, c.z, p.x, p.y, p.z].every(Number.isFinite)) return true;
+    if (z.sea) { const [u, v] = UV(c.x, c.z); return (!c.hidden && (u < z.u0 || u > z.u1 || v < z.v0 || v > z.v1)) || (!FLOAT.includes(c.type) && (c.y > LOW || (!WALL.includes(c.type) && c.y < g - .3))); } // 海里的：在这块地里面，而且最低潮的时候也泡在水里
+    return (WET.includes(c.type) && w - g < .02) || (DRY.includes(c.type) && w - g > (c.type === 'heron' ? .5 : .02));
+  });
+  check(!out.length, `${z.name}的 ${S.life.all.length} 只动物都在该在的地方`, out.map(c => `${c.type}@${c.pid} 高 ${c.y.toFixed(2)}`).join(' '));
 }
 
 // 还没走到的地方，动物连同它们的零件都得藏好。visible 必须正好是 false：three.js 把 undefined 当成看得见
 for (const z of ZONES) { z.shown = false; const S = visit(z), out = S.life.all.filter(c => c.root.visible !== false || (c.extra && c.extra.visible !== false)); z.shown = true; check(!out.length, `${z.name}还没走到的时候，什么都看不见`, [...new Set(out.map(c => c.type))].join(' ')); }
 
-// 路：从落脚的地方走到每一处能蹲下的地方，再走到隔壁那块地，来回都要通
-const walk = (a, b) => { let p = XZ(...a), end = XZ(...b); for (let k = 0; k < 3 && Math.hypot(p[0] - end[0], p[1] - end[1]) > .3; k++) for (const q of route(...p, ...end, LOW, .42)) p = q; return Math.hypot(p[0] - end[0], p[1] - end[1]); };
+// 路：从落脚的地方到每一处能凑近看的地方，再到左右、前后隔壁那块地，都要通。岸上按最低潮走；海里最低潮、最高潮都要游得到
+const walk = (a, b, sea, low) => { let p = XZ(...a), end = XZ(...b); for (let k = 0; k < 4 && Math.hypot(p[0] - end[0], p[1] - end[1]) > .3; k++) for (const q of route(...p, ...end, sea, low)) p = q; return Math.hypot(p[0] - end[0], p[1] - end[1]); };
 for (const z of ZONES) {
-  const s = XZ(...z.start), far = z.spots.filter(p => walk(z.start, p.stand) > .3).map(p => p.name + '走不到'); if (blocked(...s, LOW)) far.push('落脚点站不住人'); if (blocked(...s, HIGH)) far.push('满潮时落脚点会淹'); if (!refuge(...s)) far.push('附近没有能躲潮水的高处');
-  for (const o of [ZONES[z.i - 1], ZONES[z.i + 1]]) if (o && walk(z.start, o.start) > .3) far.push(`到${o.name}的路断了`); check(!far.length, `${z.name}的路都通`, far.join('，'));
+  const far = [], s = XZ(...z.start), r = GRID.findIndex(g => g.includes(z)), k = GRID[r].indexOf(z); if (blocked(...s, LOW, z.sea)) far.push('落脚点站不住人'); if (blocked(...s, HIGH, z.sea)) far.push('满潮时落脚点待不住'); if (!z.sea && HIGH - foot(...s) > SWIM) far.push('满潮时落脚点会淹');
+  for (const sea of z.sea ? [LOW, HIGH] : [LOW]) { const t = sea > 0 ? '最高潮' : '最低潮'; for (const p of z.spots) if (walk(z.start, p.stand, sea, z.sea) > .3) far.push(`${t}到不了${p.name}`); for (const o of [GRID[r][k - 1], GRID[r][k + 1]]) if (o && walk(z.start, o.start, sea, z.sea) > .3) far.push(`${t}到${o.name}的路断了`); }
+  for (const sea of [LOW, HIGH]) { const o = GRID[1 - r]?.[k]; if (o && walk(z.start, o.start, sea, z.sea) > .3) far.push(`${sea > 0 ? '最高潮' : '最低潮'}到${o.name}的路断了`); }
+  check(!far.length, `${z.name}的路都通`, far.join('，'));
 }
 
-for (const z of ZONES) for (const [k, name] of z.notes) { const S = visit(z); let why = ''; try { S.not(k, '还没动手就记下了'); (DO[k] || simple(k))(S); if (!S.got.has(k)) why = '没记下来'; } catch (e) { why = e.stack || e; } check(!why, `${z.name}　${name}`, why); }
-for (const z of ZONES) { const S = visit(z); Object.assign(S.E.me, { x: 99, z: 99 }); for (const [sea, night] of [[LOW, 0], [HIGH, 0], [LOW, 1], [HIGH, 1]]) { S.E.sea = sea; S.E.night = night; S.run(60); } check(!S.got.size, `${z.name}没人碰的时候，手记是空的`, [...S.got].join(' ')); }
+{ const ids = ZONES.flatMap(z => z.notes.map(n => n[0])); check(new Set(ids).size === ids.length && ZONES.every(z => z.notes.every(n => n.length === 5 && n.every(t => t))), `${ids.length} 条手记，没有重名，也没有空着的`); }
+for (const z of ZONES) for (const [k, name] of z.notes) { const why = []; for (const sea of z.sea ? [LOW, HIGH] : [LOW]) { const S = visit(z, sea); let e = ''; try { S.not(k, '还没动手就记下了'); (DO[k] || simple(k))(S); if (!S.got.has(k)) e = '没记下来'; } catch (x) { e = x.stack || x; } if (e) why.push((z.sea ? sea > 0 ? '最高潮：' : '最低潮：' : '') + e); } check(!why.length, `${z.name}　${name}`, why.join('；')); }
+for (const z of ZONES) { const S = visit(z); S.leave(); for (const [sea, night] of [[LOW, 0], [HIGH, 0], [LOW, 1], [HIGH, 1]]) { S.E.sea = sea; S.E.night = night; S.run(60); } check(!S.got.size, `${z.name}没人碰的时候，手记是空的`, [...S.got].join(' ')); }
 
 { const cdn = (await readFile(new URL('../index.html', import.meta.url), 'utf8')).match(/three@([\d.]+)/)?.[1], dev = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).devDependencies.three; check(cdn === dev, '源码版和离线版用的是同一个 three.js', `${cdn} / ${dev}`); }
 console.log(bad ? `${bad} 项没通过` : '全部通过'); process.exit(bad ? 1 : 0);

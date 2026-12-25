@@ -1,5 +1,5 @@
 // 旧栈桥：卵石滩上一间小屋，一道木栈桥伸进海里，桥头还挂着蟹笼。
-import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
+import { K, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, profile, height, mix, bands, SOLID, deck, rockAt, lerp } from '../coast.js';
 import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
