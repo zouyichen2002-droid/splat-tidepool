@@ -1,5 +1,5 @@
 // 打出两个文件：
-//   dist/splat-tidepool.html          三维库和代码全部内嵌的单个网页，双击就能打开，不用联网。在线版也是它
+//   dist/splat-tidepool.html          三维库和代码全部内嵌的单个网页，双击就能打开，不用联网。在线版和 exe 里装的都是它
 //   dist/splat-tidepool-vX.Y.Z.zip    这个网页加上说明和许可
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
@@ -43,6 +43,7 @@ const readme = `退潮以后 v${pkg.version} 离线版
 有几条要等条件：贻贝要涨潮，红章鱼要夜里，寄居蟹要推空螺壳给它，翻开的石头要放回去。
 
 需要支持 WebGL 2 的浏览器，有独立显卡会更流畅。手记保存在浏览器里。
+Windows 用户也可以在发布页下载 SplatTidepool.exe：双击就能玩，F11 全屏。
 
 源代码和资料来源：${pkg.homepage}
 开源协议：MIT，见 LICENSE.txt；第三方许可见 THIRD-PARTY-NOTICES.txt
