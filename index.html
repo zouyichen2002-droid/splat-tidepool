@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>退潮以后</title>
+<meta name="claude:search" content="退潮以后：一片能走动的像素潮间带。退潮后蹲在潮池边，伸手碰海葵、寄居蟹、海胆、海星，翻开石头找岸蟹，夜里等章鱼出来，看到的写进手记。画面由几十万片高斯泼溅实时打光，潮水会涨会落。Pixel-art gaussian splat tide pool, intertidal zone, Three.js.">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--ink:#ece6d2;--dim:#a8b8b4;--bg:#2f5057;--pan:rgba(16,32,36,.82);--hot:#f0a860}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+[hidden]{display:none!important}
+header{position:fixed;left:20px;right:20px;top:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+h1{margin:0;font-size:22px;font-weight:700;line-height:40px;text-shadow:0 1px 0 #0d2226}
+button{font:inherit;color:var(--ink);background:none;border:0;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover{color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
+[aria-pressed=true]{background:var(--ink);color:#132a2f}
+[aria-pressed=true]:hover{color:#132a2f}
+#nb{background:var(--pan);pointer-events:auto}
+.g{display:flex;align-items:center;background:var(--pan)}
+nav{position:fixed;left:20px;right:20px;bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;pointer-events:none}
+nav>*{pointer-events:auto}
+.g label{padding:0 4px 0 12px;color:var(--dim)}
+input[type=range]{width:130px;height:40px;margin:0 8px;accent-color:var(--ink);background:none;cursor:pointer}
+#help{margin:0 0 0 auto;padding:0 12px;background:var(--pan);color:var(--dim);font-size:13px;line-height:40px;pointer-events:none}
+#say{position:fixed;left:50%;bottom:19%;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 32px));margin:0;padding:10px 18px;background:var(--pan);font-size:17px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#say.on{opacity:1}
+#act{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);background:var(--hot);color:#132a2f;font-weight:700;min-height:44px}
+#act:hover{color:#000}
+#tip{position:fixed;left:0;top:0;margin:0;padding:3px 10px;background:var(--ink);color:#132a2f;font-weight:700;pointer-events:none;white-space:nowrap}
+#card{position:fixed;left:20px;top:70px;width:min(340px,calc(100% - 40px));padding:14px 18px;background:var(--pan);text-align:left;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;display:block;min-height:0}
+#card.on{opacity:1;visibility:visible}
+#card b{display:block;font-size:18px;color:var(--hot)}#card span{display:block;margin-top:4px}#cs{color:var(--dim)}
+#book{position:fixed;right:20px;top:16px;bottom:76px;width:min(400px,calc(100% - 40px));background:#10262b;display:flex;flex-direction:column}
+#book>div{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 20px}#book h2{margin:0;font-size:18px}
+#list{margin:0;padding:0 20px 20px;list-style:none;overflow:auto;-webkit-user-select:text;user-select:text}
+#list li{padding:12px 0;border-top:1px solid #294247;color:var(--dim)}#list h3{margin:0;font-size:15px;font-weight:400}#list p{margin:2px 0 0;font-size:14px}
+#list .has{color:var(--ink)}#list .has h3{font-weight:700;color:var(--hot)}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:17px;color:var(--dim);transition:opacity .5s;pointer-events:none}
+.ready #load{opacity:0}
+body:not(.ready) nav,body:not(.ready) header{visibility:hidden}
+@media(max-width:1080px){#act{bottom:118px}#say{bottom:174px}}
+@media(max-height:480px){#help{display:none}#act{bottom:66px}#say{bottom:118px}}
+@media(max-width:760px){header{left:12px;right:12px;top:10px}nav{left:10px;right:10px;bottom:10px;gap:6px}#help{display:none}button{padding:0 9px;min-height:44px;font-size:14px}input[type=range]{width:104px;height:44px}#act{bottom:128px}#say{bottom:184px;font-size:16px}#card{left:10px;top:62px;width:calc(100% - 20px);font-size:14px;line-height:1.5}#book{right:10px;top:10px;bottom:10px;width:calc(100% - 20px)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="潮间带场景，点礁石走过去，点水池蹲下来看"></canvas>
+<header><h1>退潮以后</h1><button id="nb">手记</button></header>
+<button id="card" aria-live="polite" aria-label="收起这条手记"><b id="ct"></b><span id="ca"></span><span id="cs"></span></button>
+<p id="tip" hidden></p>
+<p id="say" role="status"></p>
+<button id="act" hidden></button>
+<nav>
+  <div class="g"><label for="tide">潮位</label><input id="tide" type="range" min="0" max="100" value="0"><button id="auto" aria-pressed="true">自己涨落</button></div>
+  <div class="g" id="moods" role="group" aria-label="天光"><button data-m="dawn" aria-pressed="false">清晨</button><button data-m="day" aria-pressed="true">午后</button><button data-m="dusk" aria-pressed="false">傍晚</button><button data-m="night" aria-pressed="false">夜</button></div>
+  <div class="g"><button id="rl" aria-label="向左转镜头">↺</button><button id="rr" aria-label="向右转镜头">↻</button><button id="snd" aria-pressed="true">声音</button></div>
+  <p id="help">点礁石走路，点水池蹲下看，滚轮凑近，拖动转镜头　<span id="count"></span></p>
+</nav>
+<section id="book" hidden aria-label="手记"><div><h2>手记</h2><button id="close">合上</button></div><ul id="list"></ul></section>
+<div id="load">退潮以后……</div>
+<script type="module" src="main.js" onerror="document.getElementById('load').textContent=location.protocol==='file:'?'源码不能直接双击打开。在这个文件夹里运行 npm start，或者下载离线版。':'三维库没有加载出来，检查网络后刷新一次。'"></script>
+</body>
+</html>
