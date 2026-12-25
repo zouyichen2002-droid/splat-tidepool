@@ -1,0 +1,83 @@
+// 动物共用的部分：几种身体的画法，把它们放到石头上、水里的办法，和每一帧的更新。每块地有谁写在旁边的文件里。
+import * as THREE from 'three';
+import { Cloud, K, rnd, rr, sm, noise, setSeed } from '../splat.js';
+import { SPOTS, XZ, UV, height, normal, pool, clamp, lerp } from '../coast.js';
+
+export const V = (...a) => new THREE.Vector3(...a), UP = V(0, 1, 0), G = () => new THREE.Group(), damp = (r, dt) => 1 - Math.exp(-r * dt);
+export const turn = (a, b, k) => { const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
+export const m = (c, d = c, o = {}) => ({ c, d, k: K.BODY, grain: .1, f: 14, ...o });
+export const dist = (p, c) => p.on ? Math.hypot(p.x - c.x, p.z - c.z) : 9, any = (a, b) => a + (b - a) * Math.random();
+
+/* ---------- 模型 ---------- */
+export function anemone(R, H, body, disc, tip, rings) {
+  const c = new Cloud(1024), T = K.TENT, sp = Math.max(.0058, R * .10);
+  for (let y = sp / 2; y < H; y += sp) { const r = R * (.60 + .16 * Math.sin(y / H * 3.1)), n = Math.round(6.283 * r / sp); for (let i = 0; i < n; i++) { const a = (i + rnd() * .3) / n * 6.283, x = Math.cos(a), z = Math.sin(a), k = (i % 2 ? .84 : 1.06) * (.7 + .4 * y / H); c.push(x * r, y, z * r, x, .15, z, -z, 0, x, sp * .62, sp * .62, body[0] * k, body[1] * k, body[2] * k, 0, T, 0); } }
+  for (let r = sp * .7; r < R * .66; r += sp) { const n = Math.max(3, Math.round(6.283 * r / sp)); for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = Math.cos(a), z = Math.sin(a), k = r < R * .17 ? .38 : (Math.round(a * 8) % 2 ? .86 : 1.05); c.push(x * r, H - .10 * R + r * .12, z * r, 0, 1, 0, 1, 0, 0, sp * .62, sp * .62, disc[0] * k, disc[1] * k, disc[2] * k, 0, T, 0); } }
+  rings.forEach(([n, r0, L, up], q) => { for (let i = 0; i < n; i++) { const a = (i + q * .5 + rr(-.18, .18)) / n * 6.283, l = L * R * rr(.85, 1.12), S = Math.max(4, Math.round(l / sp / .85)), x = Math.cos(a), z = Math.sin(a), u = up + rr(-.12, .12); for (let j = 0; j < S; j++) { const s = (j + .5) / S, r = R * r0 + l * s * Math.cos(u), y = H + l * (s * Math.sin(u) - s * s * .38), w = sp * (1.02 - .42 * s), k = .66 + .5 * s, t = sm(.72, .86, s), C = [0, 1, 2].map(i => lerp(disc[i] * k, tip[i], t)); c.push(x * r, y, z * r, x * .3, .9, z * .3, x * Math.cos(u), Math.sin(u) - s * .7, z * Math.cos(u), l / S * .72, w, C[0], C[1], C[2], 0, T, s); } } });
+  return c;
+}
+export function star(L, col, dot) {
+  const c = new Cloud(2048), sp = .0066;
+  for (let q = 0; q < 5; q++) { const a = q * 1.2566 + rr(-.13, .13), bend = rr(-.35, .35), l = L * rr(.9, 1.08); for (let s = sp / 2; s < l; s += sp) { const f = s / l, w = L * (.27 - .175 * f) * (f > .93 ? .7 : 1), h = w * .62, aa = a + bend * f * f, x = Math.cos(aa) * s, z = Math.sin(aa) * s, n = Math.max(3, Math.round(w * 2.9 / sp)); for (let i = 0; i < n; i++) { const b = (i + .5) / n * Math.PI, u = Math.cos(b), v = Math.sin(b), nx = -Math.sin(aa) * u, nz = Math.cos(aa) * u, d = (i === n >> 1 && Math.round(s / sp) % 2 === 0) || rnd() < .09, k = (.72 + .34 * v) * rr(.94, 1.06), C = d ? dot : col; c.push(x + nx * w, v * h + .002 + (d ? .0015 : 0), z + nz * w, nx, v, nz, Math.cos(aa), 0, Math.sin(aa), sp * .84, sp * .84, C[0] * k, C[1] * k, C[2] * k, 0, K.TENT, Math.max(.001, f)); } } }
+  return c;
+}
+export function urchin(r) {
+  const c = new Cloud(2048); c.in(0, r * .75, 0).ball(r * .84, r * .62, r * .84, m([46, 28, 54], [70, 40, 76]), .0085); c.out(); const n = 125;
+  for (let i = 0; i < n; i++) { const y = 1 - 1.32 * (i + .5) / n, q = Math.sqrt(1 - y * y), a = i * 2.39996 + rr(-.1, .1), x = Math.cos(a) * q, z = Math.sin(a) * q, l = r * rr(1.0, 1.45), S = 7; for (let j = 0; j < S; j++) { const s = (j + .5) / S, k = .75 + .5 * s; c.push(x * (r + l * s), r * .75 + y * (r * .72 + l * s), z * (r + l * s), x, y, z, x, y, z, l / S * .75, .0052 - .0026 * s, 132 * k, 78 * k, 152 * k, 2, K.TENT, Math.max(.01, s)); } }
+  return c;
+}
+export function snail(c, r, col, band, mt = K.BODY) { // 螺壳：一串越来越小的球绕着轴往上叠
+  let y = r * .7, q = r, a = 0; const n = r < .017 ? 11 : 22; for (let i = 0; i < n; i++) { const f = i / n, d = r * .52 * (1 - f); q = r * (1 - f * .88) * .78; const C = i % 4 === 0 ? band : col; c.in(Math.cos(a) * d, y, Math.sin(a) * d).ball(q, q * .82, q, m(C, C.map(v => v * .82), { k: mt }), Math.max(.0052, r * .24)); c.out(); a += 18.7 / n; y += r * 1.6 / n * (1 - f * .3); }
+}
+// 一根细线：腿、须、鳍条
+export function strand(c, p, w, col, k = K.BODY, st = .0062) { for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), S = Math.max(1, Math.round(l / st)); d.normalize(); for (let j = 0; j < S; j++) { const t = (j + .5) / S, q = .85 + rnd() * .3; c.push(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 0, 1, 0, d.x, d.y, d.z, l / S * .75, w, col[0] * q, col[1] * q, col[2] * q, 0, k, 0); } } }
+export function crabParts(s, col, dark, claw) {
+  const body = new Cloud(1024), L = [new Cloud(512), new Cloud(512)]; body.in(0, .017 * s, 0).ball(.030 * s, .012 * s, .024 * s, 0, .0054, (x, y, z) => y > 0 && Math.sin(z * 9 + x * 2) > .15 ? m(dark) : m(col)); body.out();
+  for (const q of [-1, 1]) { strand(body, [[q * .018 * s, .014 * s, .018 * s], [q * .034 * s, .017 * s, .032 * s], [q * .016 * s, .016 * s, .046 * s]], .0048 * s, claw); body.in(q * .018 * s, .017 * s, .046 * s).ball(.0088 * s, .007 * s, .011 * s, m(claw, claw.map(v => v * .8)), .0048); body.out(); body.push(q * .009 * s, .026 * s, .022 * s, 0, .4, .9, 1, 0, 0, .0030, .0036, 24, 20, 22, 0, K.BODY); for (let i = 0; i < 4; i++) { const a = .55 - i * .42, x = q * Math.cos(a), z = Math.sin(a), l = s * (i === 1 || i === 2 ? 1.1 : .92); strand(L[(i + (q > 0)) % 2], [[x * .024 * s, .015 * s, z * .018 * s], [x * .046 * l, .030 * l, z * .044 * l], [x * .070 * l, .001, z * .062 * l]], .0040 * s, i % 2 ? col : dark); } }
+  return [body, ...L];
+}
+
+/* 鸟：身子朝 +z，脚底在原点。返回可以动的几段：身子、头、两只翅膀（收起来时藏着）、两条腿
+   len w h 身子的长宽高；tilt 胸口抬多高；leg 腿长；tail 尾巴长；nk 脖子 [往上, 往前]；r 头；bill 嘴长；span 一只翅膀多长；chord 翅膀多宽 */
+export function bird(mesh, o) {
+  if (o.k) { for (const q of ['len', 'w', 'h', 'leg', 'tail', 'curve', 'r', 'bill', 'span', 'chord']) o[q] = (o[q] || 0) * o.k; o.nk = o.nk.map(v => v * o.k); }
+  const { len, w, h, leg, back, belly, sp = .008 } = o, l = len / 2, B = m(back), D = m(o.back2 || back), W = m(belly), t = o.tilt || 0, ct = Math.cos(t), st = Math.sin(t), root = G(), body = G(), head = G(), b = new Cloud(4096), hd = new Cloud(1024); body.position.y = leg; root.add(body);
+  b.in(0, h * .85, 0, 0, -t).ball(w, h, l, 0, sp, (x, y, z) => { const p = y + (noise(z * 4 + 9, y * 4, x * 4 + 3) - .5) * .5; return p < (o.line ?? -.15) ? W : noise(z * 10, x * 8, y * 5 + 7) > .56 ? D : B; }); for (let i = -2; i <= 2; i++) strand(b, [[i * .20 * w, h * .1, -l * .7], [i * .36 * w, h * (o.tailUp || .05), -l - o.tail]], sp * 1.25, i % 2 ? o.back2 || back : o.tailC || back, K.BODY, sp); b.out(); body.add(mesh(b));
+  const [ny, nz] = o.nk, N = Math.max(3, Math.ceil(Math.hypot(ny, nz) / (sp * 1.3))); head.position.set(0, h * .85 + st * l * .82, ct * l * .82); for (let i = 0; i <= N; i++) { const f = i / N, r = lerp(Math.min(w, h) * .72, o.r * .8, sm(0, 1, f)), z = nz * f + (o.curve || 0) * Math.sin(f * 6.28), n = Math.round(6.283 * r / sp); for (let k = 0; k < n; k++) { const a = (k + rnd() * .4) / n * 6.283, C = Math.sin(a) < -.1 - (o.front || 0) ? (o.throat || belly) : back, q = rr(.9, 1.1); hd.push(Math.cos(a) * r, ny * f, z + Math.sin(a) * r * -1, Math.cos(a), .2, -Math.sin(a), 0, 1, 0, sp * .9, sp * .8, C[0] * q, C[1] * q, C[2] * q, 0, K.BODY, 0); } }
+  hd.in(0, ny, nz + (o.curve ? 0 : o.r * .3)).ball(o.r, o.r * .92, o.r * 1.2, 0, sp * .8, (x, y, z) => y < -.1 && z > -.2 ? m(o.throat || belly) : m(o.cap || back)); strand(hd, [[0, 0, o.r * .9], [0, -o.bill * .06, o.r * .9 + o.bill * .7], [0, -o.bill * (o.hook || .1), o.r * .9 + o.bill]], sp * .62, o.billC, K.BODY, sp * .7); for (const q of [-1, 1]) hd.push(q * o.r * .82, o.r * .22, o.r * .42, q, .2, .3, 0, 1, 0, sp * .42, sp * .42, ...(o.eye || [16, 14, 14]), 0, K.BODY, 0); hd.out(); head.add(mesh(hd)); body.add(head);
+  const wings = [-1, 1].map(q => { const c = new Cloud(2048), g = G(), S = o.span, nu = Math.round(S / sp / 1.15); for (let i = 0; i < nu; i++) { const s = (i + .5) / nu, ch = o.chord * (s < .55 ? 1 : 1 - .45 * ((s - .55) / .45) ** 2) * (1 - .14 * Math.abs((s * 15) % 1 - .5) * 2), nv = Math.round(ch / sp / 1.1); for (let j = 0; j < nv; j++) { const f = (j + .5) / nv; if (!o.lead && s > .62 && f > .45 && Math.floor(s * 26) % 2) continue; const C = o.wing ? o.wing(s, f) : f > .55 || s > .8 ? o.back2 || back : back, k = rr(.9, 1.1); c.push(q * s * S, .02 * Math.sin(s * 3.1) * S, (.25 - f) * ch + (o.lead ? o.lead(s) : -.10 * s * s) * S, 0, 1, 0, 1, 0, 0, sp * .95, sp * .95, C[0] * k, C[1] * k, C[2] * k, 0, K.BODY, 0); } } g.position.set(q * w * .75, h * .85 + h * .5 * ct + st * l * .35, ct * l * .35); g.add(mesh(c)); g.visible = false; body.add(g); return g; });
+  const legs = [-1, 1].map(q => { const c = new Cloud(256), g = G(); strand(c, [[0, h * .1, 0], [0, -leg * .5, -leg * .08], [0, -leg + .002, 0]], sp * .5, o.legC, K.BODY, sp * .7); for (const a of [-.5, 0, .5]) strand(c, [[0, -leg + .003, 0], [Math.sin(a) * leg * .3 * (o.foot || 1), -leg + .003, Math.cos(a) * leg * .3 * (o.foot || 1)]], sp * .42, o.legC, K.BODY, sp * .7); g.position.set(q * w * .42, leg, 0); g.add(mesh(c)); root.add(g); return g; });
+  return { root, body, head, wings, legs };
+}
+
+/* ---------- 一群动物 ---------- */
+// kit：scene 放到哪；mesh(片) 做成不动的网格；soft(片) 做成会弯的网格，带 uOpen uBend uWag 三个旋钮
+export function makeLife(kit, names) {
+  const all = [], U = {}, POKE = {}, by = Object.fromEntries(SPOTS.map(p => [p.id, p])), q0 = new THREE.Quaternion(), inv = new THREE.Quaternion();
+  const L = {
+    all, U, POKE, by, mesh: kit.mesh, soft: kit.soft, scene: kit.scene,
+    add(type, pid, x, z, r, o = {}) { const c = { type, pid, x, z, r, root: G(), yaw: rr(0, 6.28), lift: 0, y: 0, n: V(0, 1, 0), name: names[type], ...o }; L.sit(c); kit.scene.add(c.root); c.root.visible = false; c.zone = L.zone; all.push(c); return c; },
+    // 贴着地面坐好。flat：0 完全顺着坡，1 总是水平
+    sit(c, flat = 0) { c.y = c.at ? c.at(c.x, c.z) : height(c.x, c.z); if (c.at) c.n.copy(UP); else c.n = normal(c.x, c.z, .04).lerp(UP, flat).normalize(); c.root.position.set(c.x, c.y, c.z).addScaledVector(c.n, c.lift); c.root.quaternion.setFromUnitVectors(UP, c.n).multiply(q0.setFromAxisAngle(UP, c.yaw)); },
+    // 从 (a,b) 往外一圈圈找第一个满足条件的位置
+    find(pid, a, b, ok) { const p = by[pid]; for (let i = 0; i < 1400; i++) { const r = .00182 * i, q = i * 2.39996, [x, z] = XZ(p.u + a * p.ru + Math.cos(q) * r, p.v + b * p.rv + Math.sin(q) * r), y = height(x, z); if (ok(pool(x, z) - y, normal(x, z, .04).y, y, x, z)) return [x, z]; } return XZ(p.u + a * p.ru, p.v + b * p.rv); },
+    floor: (lo, hi, n = .86) => (d, ny) => d > lo && d < hi && ny > n, far: (list, r) => (x, z) => list.every(c => Math.hypot(c.x - x, c.z - z) > r + c.r),
+    local: (c, x, y, z) => V(x, y, z).applyQuaternion(inv.copy(c.root.quaternion).invert()),
+    okFloor(x, z, y0) { const y = height(x, z), l = pool(x, z); return l - y > .05 && normal(x, z, .04).y > .78 && Math.abs(y - y0) < .07; },
+    step(c, to, v, dt, side) { const dx = to[0] - c.x, dz = to[1] - c.z, l = Math.hypot(dx, dz); if (l < v * dt + .004) { c.x = to[0]; c.z = to[1]; return true; } c.x += dx / l * v * dt; c.z += dz / l * v * dt; c.yaw = turn(c.yaw, Math.atan2(dx, dz) + (side || 0), damp(12, dt)); return false; }
+  };
+  const { step, sit, okFloor } = L; let stir = 0;
+  // 好几块地都用得上的行为
+  L.flee = (c, E) => { let best = null, bd = -1; for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = .3 + Math.random() * .6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (!okFloor(x, z, c.y)) continue; const d = Math.hypot(x - E.pt.x, z - E.pt.z) - Math.random() * .3; if (d > bd) { bd = d; best = [x, z]; } } if (!best) return; c.to = best; c.fast = 1; c.gone = 1; E.rip(c.x, c.z, .6); E.blip(300, .07, 900); };
+  return {
+    all, L,
+    *populate(z) { setSeed(77 + z.i); L.zone = z; for (const _ of z.life(L)) yield; },
+    // cam：镜头对着的地方。看不见的不用算
+    update(E, cam) {
+      // 夜里搅动海水会发光：蹚几步，或者用手指划几下
+      if (E.night > .8 && stir <= 40) { stir += E.wade === E.t ? 9 : E.pt.on && E.pt.v > .6 && E.lvl(E.pt.x, E.pt.z) > height(E.pt.x, E.pt.z) + .02 ? 1 : 0; if (stir > 40) E.see('glow'); }
+      for (const c of all) { const on = !!c.zone.shown && Math.abs((c.x - c.z) * .70711 - cam) < (c.wide || 11); if (on) { c.sub = E.lvl(c.x, c.z) - c.y; U[c.type](c, E); } const vis = on && !c.hidden; if (c.root.visible !== vis) c.root.visible = vis; if (c.extra && c.extra.visible !== on) c.extra.visible = on; }
+    },
+    poke: (c, E) => POKE[c.type]?.(c, E)
+  };
+}

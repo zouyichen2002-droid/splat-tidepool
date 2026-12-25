@@ -1,5 +1,6 @@
 // 泼溅渲染：把表面打散成小椭圆片（splat），每片只有一个颜色，光照逐片实时计算。
 import * as THREE from 'three';
+import { CELL, NU, NV, U0, V0 } from './grid.js';
 
 /* ---------- 随机与噪声 ---------- */
 let seed = 7;
@@ -128,27 +129,30 @@ export class Cloud {
 }
 
 /* ---------- 体素遮蔽：环境光遮蔽 + 固定灯的可见性 ---------- */
-export function bake(clouds, lights) {
-  const C = .1, O = [-7, -1.7, -7], D = [140, 46, 140], occ = new Float32Array(D[0] * D[1] * D[2]);
-  const at = (x, y, z) => { const i = (x - O[0]) / C | 0, j = (y - O[1]) / C | 0, k = (z - O[2]) / C | 0; return i < 0 || j < 0 || k < 0 || i >= D[0] || j >= D[1] || k >= D[2] ? -1 : (j * D[2] + k) * D[0] + i; };
-  for (const c of clouds) for (let i = 0; i < c.n; i++) { const o = i * S, f = c.f, k = f[o + 15]; if (k === K.GLOW || k === K.SCREEN || k >= K.MOTE) continue; const q = at(f[o] - f[o + 3] * .04, f[o + 1] - f[o + 4] * .04, f[o + 2] - f[o + 5] * .04); if (q >= 0) occ[q] += k === K.GRASS ? .01 : k === K.LEAF ? .05 : f[o + 9] * f[o + 10] / .01; }
+// 在 (u,v) 坐标里开一个只罩住这块地的盒子。side(u,v) 给出盒子边上邻居地面的高度，免得接缝处突然变亮
+export function* bake(clouds, lights, v0, v1, side) {
+  const C = .1, Q = .7071068, O = [-7.2, -1.9, v0 - 1], D = [144, 70, Math.ceil((v1 - v0 + 2) / C)], occ = new Float32Array(D[0] * D[1] * D[2]);
+  const at = (u, y, v) => { const i = (u - O[0]) / C | 0, j = (y - O[1]) / C | 0, k = (v - O[2]) / C | 0; return u < O[0] || y < O[1] || v < O[2] || i >= D[0] || j >= D[1] || k >= D[2] ? -1 : (j * D[2] + k) * D[0] + i; };
+  for (const c of clouds) for (let i = 0; i < c.n; i++) { if (i % 20000 === 0) yield; const o = i * S, f = c.f, k = f[o + 15]; if (k === K.GLOW || k === K.SCREEN || k >= K.MOTE) continue; const x = f[o] - f[o + 3] * .04, z = f[o + 2] - f[o + 5] * .04, q = at((x + z) * Q, f[o + 1] - f[o + 4] * .04, (x - z) * Q); if (q >= 0) occ[q] += k === K.GRASS ? .01 : k === K.LEAF ? .05 : f[o + 9] * f[o + 10] / .01; }
+  if (side) for (let k = 0; k < D[2]; k++) { const v = O[2] + (k + .5) * C; if (v > v0 && v < v1) continue; for (let i = 0; i < D[0]; i++) { const u = O[0] + (i + .5) * C, q = at(u, side(u, v) - .04, v); if (q >= 0) occ[q] = 1; } }
   for (let i = 0; i < occ.length; i++) occ[i] = Math.min(.9, occ[i] * 1.3);
   const dirs = []; for (let i = 0; i < 22; i++) { const y = 1 - 2 * (i + .5) / 22, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
-  const steps = [.17, .31, .52, .9];
+  const steps = [.17, .31, .52, .9], LT = lights.map(l => [(l.p[0] + l.p[2]) * Q, l.p[1], (l.p[0] - l.p[2]) * Q, l.r, l.slot]);
   for (const c of clouds) {
     const vis = c.vis = new Uint8Array(c.n * 4), f = c.f;
     for (let i = 0; i < c.n; i++) {
-      const o = i * S, x = f[o] + f[o + 3] * .08, y = f[o + 1] + f[o + 4] * .08, z = f[o + 2] + f[o + 5] * .08; let s = 0, w = 0;
+      if (i % 1500 === 0) yield;
+      const o = i * S, nu = (f[o + 3] + f[o + 5]) * Q, ny = f[o + 4], nv = (f[o + 3] - f[o + 5]) * Q, u = (f[o] + f[o + 2]) * Q + nu * .08, y = f[o + 1] + ny * .08, v = (f[o] - f[o + 2]) * Q + nv * .08; let s = 0, w = 0;
       for (const d of dirs) {
-        const c0 = d[0] * f[o + 3] + d[1] * f[o + 4] + d[2] * f[o + 5]; if (c0 < .12) continue; let t = 1;
-        for (const q of steps) { const p = at(x + d[0] * q, y + d[1] * q, z + d[2] * q); if (p >= 0) t *= 1 - occ[p]; if (t < .05) break; }
+        const c0 = d[0] * nu + d[1] * ny + d[2] * nv; if (c0 < .12) continue; let t = 1;
+        for (const q of steps) { const p = at(u + d[0] * q, y + d[1] * q, v + d[2] * q); if (p >= 0) t *= 1 - occ[p]; if (t < .05) break; }
         s += t * c0; w += c0;
       }
       f[o + 17] = w ? s / w : 1;
-      for (let l = 0; l < lights.length; l++) {
-        const L = lights[l], dx = L.p[0] - x, dy = L.p[1] - y, dz = L.p[2] - z, d = Math.hypot(dx, dy, dz); if (d > L.r) continue; let t = 1;
-        for (let q = .15; q < d - .3; q += .1) { const p = at(x + dx / d * q, y + dy / d * q, z + dz / d * q); if (p >= 0) t *= 1 - occ[p]; if (t < .04) break; }
-        vis[i * 4 + l] = t * 255;
+      for (const L of LT) {
+        const du = L[0] - u, dy = L[1] - y, dv = L[2] - v, d = Math.hypot(du, dy, dv); if (d > L[3]) continue; let t = 1;
+        for (let q = .15; q < d - .3; q += .1) { const p = at(u + du / d * q, y + dy / d * q, v + dv / d * q); if (p >= 0) t *= 1 - occ[p]; if (t < .04) break; }
+        vis[i * 4 + L[4]] = t * 255;
       }
     }
   }
@@ -157,40 +161,38 @@ export function bake(clouds, lights) {
 // flat 变量只取三角形的「主导顶点」，两个三角形共用 0 号，光照就只需在它上面算一次
 let first = false;
 export function setupGL(gl) { const e = gl.getExtension('WEBGL_provoking_vertex'); if (e) { e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL); first = true; } return first; }
-// 抽出一部分片，保留烘焙结果
-export function pick(c, fn) {
-  const o = new Cloud(1 << 15), v = []; for (let i = 0; i < c.n; i++) { const q = i * S, f = c.f; if (!fn(f[q], f[q + 1], f[q + 2], f[q + 15])) continue; o.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); o.f.set(f.subarray(q, q + S), (o.n - 1) * S); v.push(c.vis[i * 4], c.vis[i * 4 + 1], c.vis[i * 4 + 2], c.vis[i * 4 + 3]); }
-  o.vis = new Uint8Array(v); return o;
-}
-// 按 3.5 米一格切块，屏幕外的整块不画。硬表面再按朝向分组，背对镜头的整组不画（见 main.js 的 cull）
-export function toTiles(c, mat, layer, mixUp) {
-  const g = new THREE.Group(), map = new Map(), f = c.f;
+// 按 3.5 米一格切块，屏幕外的整块不画。硬表面再按朝向分组，背对镜头的整组不画（见 main.js 的 cull）。一次给出一块
+export function* toTiles(c, mat, layer, mixUp) {
+  const map = new Map(), f = c.f, Q = .7071068;
   for (let i = 0; i < c.n; i++) {
+    if (i % 20000 === 0) yield null;
     const o = i * S, k = f[o + 15]; let id = -1;
-    if (k < K.MOTE) { const nx = f[o + 3], ny = f[o + 4], nz = f[o + 5], ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), solid = k === K.HARD || k === K.GLOW || k === K.GROUND; id = (Math.floor((f[o] + 14) / 3.5) * 8 + Math.floor((f[o + 2] + 14) / 3.5)) * 8 + (!solid ? 0 : ay >= ax && ay >= az ? (ny > 0 ? 1 : 2) : ax >= az ? (nx > 0 ? 3 : 4) : nz > 0 ? 5 : 6); }
+    if (k < K.MOTE) { const nx = f[o + 3], ny = f[o + 4], nz = f[o + 5], ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), solid = k === K.HARD || k === K.GLOW || k === K.GROUND; id = (Math.floor(((f[o] - f[o + 2]) * Q - V0 + 7) / 3.5) * 8 + Math.floor(((f[o] + f[o + 2]) * Q + 14) / 3.5)) * 8 + (!solid ? 0 : ay >= ax && ay >= az ? (ny > 0 ? 1 : 2) : ax >= az ? (nx > 0 ? 3 : 4) : nz > 0 ? 5 : 6); }
     let l = map.get(id); if (!l) map.set(id, l = []); l.push(i);
   }
+  const b = new THREE.Box3(), q = new THREE.Vector3();
   for (const [id, l] of map) {
     if (mixUp) for (let i = l.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; }
-    const p = new Cloud(l.length), v = p.vis = new Uint8Array(l.length * 4); p.n = l.length; const b = new THREE.Box3(), q = new THREE.Vector3(), ax = new THREE.Vector3();
-    l.forEach((i, j) => { p.f.set(f.subarray(i * S, i * S + S), j * S); v.set(c.vis.subarray(i * 4, i * 4 + 4), j * 4); const o = i * S; b.expandByPoint(q.set(f[o], f[o + 1], f[o + 2])); ax.x += f[o + 3]; ax.y += f[o + 4]; ax.z += f[o + 5]; });
-    const m = toMesh(p, mat); if (id >= 0) { m.geometry.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); m.geometry.boundingSphere.radius += .3; m.frustumCulled = true; }
+    const ax = new THREE.Vector3(); b.makeEmpty(); for (const i of l) { const o = i * S; b.expandByPoint(q.set(f[o], f[o + 1], f[o + 2])); ax.x += f[o + 3]; ax.y += f[o + 4]; ax.z += f[o + 5]; }
+    const m = toMesh(c, mat, l); if (id >= 0) { m.geometry.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); m.geometry.boundingSphere.radius += .3; m.frustumCulled = true; }
     if (id >= 0 && id % 8) { ax.normalize(); let c0 = 1; for (const i of l) { const o = i * S; c0 = Math.min(c0, ax.x * f[o + 3] + ax.y * f[o + 4] + ax.z * f[o + 5]); } m.userData.cone = [ax, Math.acos(Math.max(-1, Math.min(1, c0)))]; }
-    m.layers.set(layer); g.add(m);
+    m.layers.set(layer); yield m;
   }
-  return g;
 }
-export function toMesh(c, mat) {
-  const g = new THREE.InstancedBufferGeometry(), n = c.n, f = c.f;
+// list：只取这些片。省略就是全部
+export function toMesh(c, mat, list) {
+  const g = new THREE.InstancedBufferGeometry(), n = list ? list.length : c.n, f = c.f;
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex(first ? [0, 1, 2, 0, 2, 3] : [1, 2, 0, 2, 3, 0]);
-  const P = new Float32Array(n * 3), N = new Int8Array(n * 4), T = new Int8Array(n * 4), Z = new Uint8Array(n * 4), C = new Uint8Array(n * 4), u8 = v => Math.max(0, Math.min(255, Math.round(v)));
+  const P = new Float32Array(n * 3), N = new Int8Array(n * 4), T = new Int8Array(n * 4), Z = new Uint8Array(n * 4), C = new Uint8Array(n * 4), W = new Uint8Array(n * 4).fill(255), u8 = v => Math.max(0, Math.min(255, Math.round(v)));
   for (let i = 0; i < n; i++) {
-    const o = i * S, a = i * 4; P[i * 3] = f[o]; P[i * 3 + 1] = f[o + 1]; P[i * 3 + 2] = f[o + 2];
+    const s = list ? list[i] : i, o = s * S, a = i * 4; P[i * 3] = f[o]; P[i * 3 + 1] = f[o + 1]; P[i * 3 + 2] = f[o + 2];
     for (let k = 0; k < 3; k++) { N[a + k] = Math.round(f[o + 3 + k] * 127); T[a + k] = Math.round(f[o + 6 + k] * 127); C[a + k] = u8(f[o + 11 + k]); }
     N[a + 3] = 0; T[a + 3] = Math.round(f[o + 16] * 127); Z[a] = u8(f[o + 9] / SIZE_MAX * 255); Z[a + 1] = u8(f[o + 10] / SIZE_MAX * 255); Z[a + 2] = u8(f[o + 17] * 255); Z[a + 3] = f[o + 15]; C[a + 3] = u8(f[o + 14]);
+    if (c.vis) for (let k = 0; k < 4; k++) W[a + k] = c.vis[s * 4 + k];
   }
-  const A = (k, arr, s) => g.setAttribute(k, new THREE.InstancedBufferAttribute(arr, s, s === 4));
-  A('aPos', P, 3); A('aN', N, 4); A('aT', T, 4); A('aS', Z, 4); A('aC', C, 4); A('aV', c.vis || new Uint8Array(n * 4).fill(255), 4);
+  // 传给显卡以后，内存里这份就不要了
+  const free = function () { this.array = null; }, A = (k, arr, s) => { const b = new THREE.InstancedBufferAttribute(arr, s, s === 4); if (list) b.onUpload(free); g.setAttribute(k, b); };
+  A('aPos', P, 3); A('aN', N, 4); A('aT', T, 4); A('aS', Z, 4); A('aC', C, 4); A('aV', W, 4);
   g.instanceCount = n; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
 }
 
@@ -204,17 +206,19 @@ float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }`;
 export const GL = { BAYER, NOISE };
 
-// 水位：海面（带浪）和池子的水位取高的那个。贴图里红色存池水位，绿色存石头高度
+// 水位：海面（带浪）和池子的水位取高的那个。贴图里红色存池水位，绿色存石头高度，横着是 u，竖着是 v
+const f1 = x => Number.isInteger(x) ? x + '.' : '' + x;
+const CELLS = `vec2 cell(vec2 p){ return vec2((p.x+p.y)*.7071068-(${f1(U0)}),(p.x-p.y)*.7071068-(${f1(V0)}))/${CELL}; }`;
 const WATER = `
-uniform float uSea,uChop; uniform sampler2D uLev;
-float wv(vec2 p){ float u=(p.x+p.y)*.7071, v=(p.x-p.y)*.7071; return uChop*(.030*sin(u*1.5+uTime*1.05+sin(v*.7)*.9)+.016*sin(u*3.1-v*1.2+uTime*1.7)+.009*sin(u*4.6+v*2.9+uTime*2.4)); }
-float lvl(vec2 p){ float s=uSea+wv(p); ivec2 q=ivec2(floor((p/14.+.5)*400.)); if(q.x>=0&&q.y>=0&&q.x<400&&q.y<400) s=max(s,texelFetch(uLev,q,0).r); return s; }`;
+uniform float uSea,uChop; uniform sampler2D uLev; ${CELLS}
+float wv(vec2 p){ float u=(p.x+p.y)*.7071, v=(p.x-p.y)*.7071; float q=v-11.9; return uChop*(.030*sin(u*1.5+uTime*1.05+sin(v*.7)*.9)+.016*sin(u*3.1-v*1.2+uTime*1.7)+.009*sin(u*4.6+v*2.9+uTime*2.4)+.10*exp(-q*q*.55-max(u-1.5,0.)*.8)*sin(u*.8+uTime*1.05)); }
+float lvl(vec2 p){ float s=uSea+wv(p); ivec2 q=ivec2(floor(cell(p))); if(q.x>=0&&q.y>=0&&q.x<${NU}&&q.y<${NV}) s=max(s,texelFetch(uLev,q,0).r); return s; }`;
 
 const VERT = `
 precision highp float; precision highp int; precision highp sampler2D;
 in vec3 aPos; in vec4 aN,aT,aS,aC,aV;
 uniform vec3 uView,uViewW,uRight,uUp,uSun,uSunC,uSky,uGnd,uBg,uBend; uniform float uTime,uPx,uScale,uIntro,uGobo,uNight,uWet,uK,uOpen,uWag,uCau,uFat;
-uniform float uPw[4]; uniform vec3 uLp[4],uLc[4]; uniform float uLr[4];
+uniform float uPw[4]; uniform vec3 uLp[6],uLc[6]; uniform float uLr[6]; uniform float uGrow; uniform vec2 uEye; uniform vec4 uWho;
 uniform mat4 uSM,uSD; uniform sampler2D uShS,uShD,uScr; uniform int uMode;
 flat out vec3 vC; flat out float vSoft; out vec2 vQ;
 ${NOISE}${WATER}
@@ -226,13 +230,13 @@ void main(){
   if(k==8){ float s=max(sway,0.); p0=mix(p0*vec3(mix(1.,.30,step(.001,s)),.62,mix(1.,.30,step(.001,s))),p0,uOpen); sz=mix(mix(1.,.6,step(.001,s)),1.,uOpen);
     p0.xz+=vec2(sin(uTime*1.3+atan(aPos.z,aPos.x)*2.),cos(uTime*1.1+atan(aPos.z,aPos.x)*3.))*uWag*s*uOpen; p0+=uBend*s*s; }
   vec3 N=normalize(R*aN.xyz), T=normalize(R*aT.xyz), P=(modelMatrix*vec4(p0,1.)).xyz;
-  float hide=0., su=aS.x*${SIZE_MAX}*sz, sv=aS.y*${SIZE_MAX}*sz, lv=lvl(P.xz); vec3 B=normalize(cross(N,T));
+  float hide=step(aS.x,.002), su=aS.x*${SIZE_MAX}*sz, sv=aS.y*${SIZE_MAX}*sz, lv=lvl(P.xz); vec3 B=normalize(cross(N,T));
   // 海藻：有水就站起来随浪摆，没水就塌下去
   if(k==1||k==2){ float g=sway*.5;
     if(ch==1){ P.xz+=vec2(.8,.5)*(sin(uTime*1.3+P.x*.9+P.z*.6)*.6+sin(uTime*3.1+P.x*2.)*.4)*g*.10; }
     else { float root=P.y-g, sub=sst(.0,.10,lv-root); P.y-=g*.74*(1.-sub); P.y=mix(P.y,min(P.y,max(lv-.012,root)),sub); P.xz+=vec2(.75,.65)*(sin(uTime*.95+(P.x+P.z)*.9)*.7+sin(uTime*2.1+P.x*2.3-P.z)*.3)*g*.34*sub; } }
   if(k==7){ float t=uTime*(.05+.07*sd); P+=vec3(sin(t*3.+sd*40.),sin(t*2.3+sd*70.)*.4,cos(t*2.7+sd*90.))*.8; }
-  float g=clamp(uIntro*1.9-length(P.xz)*.07-sd*.4,0.,1.), gi=(1.-g)*(1.-g); P+=vec3(sin(sd*91.)*.8,1.2*sd+.3,cos(sd*57.)*.8)*gi;
+  float far=length(P.xz-uEye), g=clamp(uGrow*(1.4+far*.07)-far*.07-sd*.4,0.,1.), gi=(1.-g)*(1.-g); P+=vec3(sin(sd*91.)*.8,1.2*sd+.3,cos(sd*57.)*.8)*gi;
   float sc=uScale*g; if(k==3||k==4) sc=max(uScale,.7)*g;
   if(k==0) sc*=uFat; float mn=.52*uPx*step(.01,sc)*min(1.,sc*2.2); su=max(su*sc,mn); sv=max(sv*sc,mn);
   float dep=lv-P.y; vec3 Vw=dep>0.?uViewW:uView;
@@ -241,6 +245,8 @@ void main(){
 #else
   if(k==2||(k==8&&ch==2)) B=normalize(cross(uView,T)); if(k==7){ T=uRight; B=uUp; }
   if((k==0||k==4||k==5)&&dot(N,Vw)<-.12&&uScale>.95) hide=1.;
+  // 挡在人和镜头中间的东西（石拱、船、栈桥）让开一个洞
+  if(uWho.w>0.&&P.y>uWho.y-.35){ vec3 d=P-uWho.xyz; float a=dot(d,uView); if(a>.6&&length(d-uView*a)+sd*.4<uWho.w) hide=1.; }
 #endif
   vQ=position.xy; vSoft=k==1?.08:(k==2?.05:(k==5?.4:.1)); if(k==7||k==3) vSoft=0.;
   vec3 W=P+T*position.x*su+B*position.y*sv;
@@ -266,13 +272,13 @@ void main(){
     vec2 c=P.xz*5.2+uSun.xz*dep*4.; float a=vn(c+vec2(uTime*.42,uTime*.31)), b=vn(c*1.37-vec2(uTime*.36,-uTime*.27)+4.); float w=1.-abs(a-b)*2.6; w=pow(max(w,0.),5.);
     L*=exp(-dep*vec3(.85,.30,.26))*mix(1.,.62+1.55*w,uCau*sst(0.,.05,dep)); }
   L+=mix(uGnd,uSky,N.y*.5+.5)*mix(.12,1.,ao*ao)*(1.+.35*max(dot(N,uView),0.))*(dep>0.?exp(-dep*vec3(.9,.25,.2)):vec3(1));
-  for(int i=0;i<4;i++){ vec3 d=uLp[i]-P; float r=length(d), w=clamp(1.-r/uLr[i],0.,1.); if(w<=0.) continue;
-    float v=i<2?aV[i]:mix(.35,1.,ao); float c=dot(N,d/max(r,.01)); c=leafy>.5?.35+.65*max(c,0.):max(c*.85+.15,0.); L+=uLc[i]*w*w/(1.+r*r*.8)*v*c; }
+  for(int i=0;i<6;i++){ vec3 d=uLp[i]-P; float r=length(d), w=clamp(1.-r/uLr[i],0.,1.); if(w<=0.) continue;
+    float v=i<4?aV[i]:mix(.35,1.,ao); float c=dot(N,d/max(r,.01)); c=leafy>.5?.35+.65*max(c,0.):max(c*.85+.15,0.); L+=uLc[i]*w*w/(1.+r*r*.8)*v*c; }
   vec3 col=al*L+em;
   if(k==6||k==8) col+=al*uSky*pow(1.-max(dot(N,uView),0.),2.)*1.5;
   if(dep<=0.&&wet>.01&&leafy<.5){ vec3 h=normalize(uSun+uView); float s=pow(max(dot(N,h),0.),26.); col+=wet*(uSunC*s*sh*.09+uSky*pow(1.-max(dot(N,uView),0.),2.)*.05); }
   if(k==7){ float bl=sst(.2,1.,sin(uTime*(.5+sd)+sd*60.)); col=uSunC*.12*sh*al*4.*bl; }
-  float fog=sst(5.,9.5,length(P.xz-vec2(.6)))*.7; if(k!=4) col=mix(col,uBg,fog);
+  float fog=max(sst(5.,9.5,far)*.7,sst(8.5,12.5,far)); if(k!=4) col=mix(col,uBg,fog); else col=mix(col,uBg,sst(8.5,12.5,far));
   if(uMode==2) col=pow(N*.5+.5,vec3(2.2));
   if(uMode==3) col=mix(col,em,.5);
   vC=col;
@@ -302,10 +308,11 @@ export function waterMaterial(u, sea) {
 #endif
       gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
     fragmentShader: `precision highp float; precision highp int; precision highp sampler2D; in vec3 vP; out vec4 o;
-    uniform sampler2D uCol,uDep,uLev; uniform vec2 uRes; uniform vec3 uBg,uSky,uSunC,uSun,uView,uRight,uUp,uDeep,uHor; uniform float uTime,uPx,uK,uRng,uIntro,uNight,uChop; uniform vec4 uRip[10],uInk; uniform ivec2 uPix; uniform int uMode; ${BAYER}${NOISE}
+    uniform sampler2D uCol,uDep,uLev; uniform vec2 uRes; uniform vec3 uBg,uSky,uSunC,uSun,uView,uRight,uUp,uDeep,uHor; uniform float uTime,uPx,uK,uRng,uIntro,uNight,uChop; uniform vec2 uEye; uniform vec4 uRip[10],uInk; uniform ivec2 uPix; uniform int uMode; ${BAYER}${NOISE}
+    ${CELLS}
     float dz(ivec2 q){ return texelFetch(uDep,clamp(q,ivec2(0),ivec2(uRes)-1),0).r; }
-    void main(){ ivec2 px=ivec2(gl_FragCoord.xy); float zw=gl_FragCoord.z, zs=dz(px), by=bayer(px+uPix); vec2 p=vP.xz; float R=length(p);
-      if(zs<zw||uIntro<.55+by*.3) discard; float t=uTime, sn=uView.y, ground=-3.; vec2 hq=(p/14.+.5)*400.-.5; ivec2 h0=ivec2(floor(hq)); vec2 hf=hq-vec2(h0); if(h0.x>=0&&h0.y>=0&&h0.x<399&&h0.y<399){ float ha=mix(texelFetch(uLev,h0,0).g,texelFetch(uLev,h0+ivec2(1,0),0).g,hf.x), hb=mix(texelFetch(uLev,h0+ivec2(0,1),0).g,texelFetch(uLev,h0+ivec2(1,1),0).g,hf.x); ground=mix(ha,hb,hf.y); }
+    void main(){ ivec2 px=ivec2(gl_FragCoord.xy); float zw=gl_FragCoord.z, zs=dz(px), by=bayer(px+uPix); vec2 p=vP.xz; float R=length(p-uEye);
+      if(zs<zw||uIntro<.55+by*.3) discard; float t=uTime, sn=uView.y, ground=-3.; vec2 hq=cell(p)-.5; ivec2 h0=ivec2(floor(hq)); vec2 hf=hq-vec2(h0); if(h0.x>=0&&h0.y>=0&&h0.x<${NU - 1}&&h0.y<${NV - 1}){ float ha=mix(texelFetch(uLev,h0,0).g,texelFetch(uLev,h0+ivec2(1,0),0).g,hf.x), hb=mix(texelFetch(uLev,h0+ivec2(0,1),0).g,texelFetch(uLev,h0+ivec2(1,1),0).g,hf.x); ground=mix(ha,hb,hf.y); }
       if(ground>vP.y+.05){ o=vec4(vec3(.050,.045,.043)*(uSky*1.2+uSunC*.06),1.); return; } // 从片与片的缝里漏进来的，补成石头色
 #ifdef SEA
       float u=(p.x+p.y)*.7071, v=(p.x-p.y)*.7071, amp=.55;
@@ -313,12 +320,12 @@ export function waterMaterial(u, sea) {
 #else
       vec2 g=vec2(vn(p*4.6+t*.35)-vn(p*4.6+vec2(7.,3.)-t*.3), vn(p*4.9+vec2(4.,9.)+t*.33)-vn(p*4.7-vec2(5.,2.)-t*.31))*.16;
 #endif
-      float ring=0.; for(int i=0;i<10;i++){ vec4 r=uRip[i]; float a=t-r.z; if(r.w<=0.||a<0.||a>3.) continue; vec2 e=p-r.xy; float d=length(e), x=(d-.02-a*.34)*52.; float w=exp(-x*x*.16)*cos(x*1.15)*exp(-a*2.1)*r.w*sst(.0,.12,a); ring+=w; g+=e/max(d,.02)*w*1.1; }
+      float ring=0., lum=0.; for(int i=0;i<10;i++){ vec4 r=uRip[i]; float a=t-r.z; if(r.w<=0.||a<0.||a>3.) continue; vec2 e=p-r.xy; float d=length(e), x=(d-.02-a*.34)*52.; float w=exp(-x*x*.16)*cos(x*1.15)*exp(-a*2.1)*r.w*sst(.0,.12,a); ring+=w; g+=e/max(d,.02)*w*1.1; lum+=exp(-d*d*24.)*exp(-a*1.5)*sst(0.,.10,a)*min(r.w*1.6,1.1); }
       // 折射：看过去的位置被水面的起伏推开一点
       float d0=zs>.9999?3.:(zs-zw)*uRng*sn/uK; vec2 of=vec2(dot(vec3(g.x,0,g.y),uRight),dot(vec3(g.x,0,g.y),uUp))*.055*min(d0*5.,1.);
       ivec2 q=px+ivec2(floor(of/uPx+.5)); float zq=dz(q); if(zq<zw){ q=px; zq=zs; } float d=zq>.9999?3.:(zq-zw)*uRng*sn/uK; vec3 sc=texelFetch(uCol,clamp(q,ivec2(0),ivec2(uRes)-1),0).rgb;
 #ifdef SEA
-      vec3 T=exp(-d*vec3(2.3,.95,.80));
+      vec3 T=exp(-d*vec3(2.3,.95,.80))*sst(-1.42,-1.0,vP.y-d); // 海底只铺到 -1.42，到那里之前先暗下去，看不出边
 #else
       vec3 T=exp(-d*vec3(.80,.26,.24));
 #endif
@@ -341,7 +348,9 @@ export function waterMaterial(u, sea) {
 #else
       c+=(uSky*.9+uSunC*.05)*sst(.016,.006,d)*.8;
 #endif
-      ring=max(ring,0.); c+=ring*(uSky*.75+uSunC*.03)+uNight*ring*step(.35,by)*vec3(.03,.42,.75);
+      ring=max(ring,0.); c+=ring*(uSky*.75+uSunC*.03)+uNight*ring*step(.35,by)*vec3(.02,.24,.42);
+      // 夜里被搅动的水会发光：一团蓝，里面有细碎的亮点
+      if(uNight>.01&&lum>.01){ lum=min(lum,1.4); c+=uNight*lum*vec3(.02,.40,.80)*(.22+1.5*step(.70-.28*lum,vn(p*30.+vec2(t*1.3,-t))*.75+by*.25)); }
       if(uMode==2) c=vec3(.21,.8,.21)*.6+vec3(g.x,0.,g.y)*.3; if(uMode==3) c=mix(sc,vec3(.05,.06,.08),.5); o=vec4(c,1.); }`
   });
 }
