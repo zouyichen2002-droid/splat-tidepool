@@ -1,12 +1,11 @@
 // 海带林的动物：气囊能捏的公牛藻、仰在水面上的海獭、跑得最快的海星、会走的一团海藻、守着红藻地的加里波第鱼，和装着小鲨鱼的卵。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, UV, height, profile, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { V, G, damp, turn, m, any, dist, strand, crabParts } from './kit.js';
 import { common } from './common.js';
 import { at, loft, fin, fish, school, spine, bloom, FLOWER, paint, dots, glow } from './swim.js';
 
-const C = V0 + ZW * 2.5;
+const C = 0;
 export const notes = [
   ['bladder', '公牛藻', '海带根，捏一下海带顶上那只圆鼓鼓的气囊', '咕噜噜，一串泡泡从里面冒了出来。', '囊里那口气有毒。2020 年有人量过，平均百分之一点二是一氧化碳；最大的那只，吸一口大约是人能受得了的十五倍。老话说它够毒死一只鸡，算下来是真的。'],
   ['otter', '海獭', '海带林，点一下仰在水面上的海獭', '它翻个身扎下去，抱着一只海胆上来，在肚皮上咚咚地敲开了。', '它胳肢窝底下有个松松的皮口袋，放石头和吃的；睡觉时拿海带把自己裹住，就不会漂走。1974 年有人比过阿留申群岛的两处海：有海獭的，海带成林；没有海獭的，遍地是海胆。'],

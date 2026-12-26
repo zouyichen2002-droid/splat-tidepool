@@ -1,12 +1,11 @@
 // 旧栈桥：卵石滩上一间小屋，一道木栈桥伸进海里，桥头还挂着蟹笼。
 import { K, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, profile, height, mix, bands, SOLID, deck, rockAt, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { at, YAW, lantern, screen, digits, piling, dish, wrack } from '../props.js';
 import { basin, sand, grain as ripples } from './beach.js';
 
-const C = V0 + ZW * 4.5; // 这块地正中间的 v
+const C = 28; // 这块地正中间的 v
 export const PV = C + .6, DY = 1.15; // 栈桥的中线和桥面高度
 const prof = profile([[-8.4, 1.05], [-7.0, 1.22], [-6.0, 1.36], [-5.0, 1.24], [-4.2, 1.02], [-3.0, .74], [-1.8, .46], [-.6, .22], [.6, .05], [1.8, -.09], [2.8, -.36], [3.8, -.74], [5.2, -1.2], [7, -1.8]]);
 const spots = [
@@ -15,9 +14,9 @@ const spots = [
 ];
 const P = Object.fromEntries(spots.map(p => [p.id, p]));
 /* ---------- 卵石：和石柱一样的办法，只是小得多，每颗鼓起来一点 ---------- */
-const S = .20, hash = (i, j, k = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
-const COB = [[128, 130, 126], [96, 104, 112], [138, 120, 100], [172, 164, 148], [74, 78, 84], [140, 96, 82], [112, 116, 104]];
-function cobble(u, v) { const i0 = Math.floor(u / S), j0 = Math.floor(v / S); let b = 9, bi = 0, bj = 0, s = 9; for (let i = i0 - 1; i < i0 + 2; i++) for (let j = j0 - 1; j < j0 + 2; j++) { const d = Math.hypot((i + .5 + (hash(i, j) - .5) * .7) * S - u, ((j + .5 + (hash(i, j, 1) - .5) * .7) * S - v) * .82); if (d < b) { s = b; b = d; bi = i; bj = j; } else if (d < s) s = d; } return [Math.min(1, (s - b) / .085), bi, bj]; } // [离石头边多远, 哪一颗]
+const S = .20; export const hash = (i, j, k = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+export const COB = [[128, 130, 126], [96, 104, 112], [138, 120, 100], [172, 164, 148], [74, 78, 84], [140, 96, 82], [112, 116, 104]];
+export function cobble(u, v) { const i0 = Math.floor(u / S), j0 = Math.floor(v / S); let b = 9, bi = 0, bj = 0, s = 9; for (let i = i0 - 1; i < i0 + 2; i++) for (let j = j0 - 1; j < j0 + 2; j++) { const d = Math.hypot((i + .5 + (hash(i, j) - .5) * .7) * S - u, ((j + .5 + (hash(i, j, 1) - .5) * .7) * S - v) * .82); if (d < b) { s = b; b = d; bi = i; bj = j; } else if (d < s) s = d; } return [Math.min(1, (s - b) / .085), bi, bj]; } // [离石头边多远, 哪一颗]
 const stony = (x, z, u) => sm(.40, .54, fbm(x * .55 + 60, 2, z * .55) + .22 * sm(-.4, -2.4, u) - .06 * sm(.6, 2, u));
 function raw(x, z, u, v) {
   const b = v - C, n = fbm(x * .4 + 7, 3, z * .4) - .5; let h = prof(u + n * 1.2 + .22 * Math.sin(b * .8 + 2)) + (fbm(x * .8, 5, z * .8) - .5) * .12; h = basin(h, P.stump, x, z, u, v);

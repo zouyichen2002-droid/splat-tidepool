@@ -1,12 +1,11 @@
 // 海草床：海草湾外面的浅海。没过膝盖的海草一直铺到外面，草里立着一座还亮着灯的旧电话亭。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, height, mix, SOLID, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { pebbles } from '../growth.js';
 import { at, pole, digits } from '../props.js';
 import { floor, sand, grain as ripples, eelgrass, snow } from './sea.js';
 
-const C = V0 + ZW * .5; // 这块地正中间的 v
+const C = -28; // 这块地正中间的 v
 const spots = [
   { id: 'scallop', name: '扇贝', u: 9.3, v: C + 2.5, ru: .85, rv: 1.25, rim: -1.32, h: 1.75, el: .80, stand: [8.1, C + 2.1] },
   { id: 'nest', name: '草边的小窝', u: 12.9, v: C + 1.3, ru: .5, rv: .72, rim: -1.22, h: 1.12, el: .64, stand: [11.9, C + 1.0] },

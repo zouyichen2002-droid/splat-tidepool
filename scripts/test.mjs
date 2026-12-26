@@ -4,11 +4,12 @@
 // 动物的行为里有随机数，这里换成固定的一串，每次跑结果都一样；想换一串就 SEED=7 npm test。只想查一两块地：ONLY=marsh,dune npm test。
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
-import { ZONES, GRID, SPOTS, SHORE, buildZone, height, pool, XZ, UV, LOW, HIGH } from '../coast.js';
+import { ZONES, GRID, SPOTS, SHORE, buildZone, relevel, height, pool, XZ, UV, LOW, HIGH } from '../coast.js';
 import { route, foot, blocked, SWIM } from '../walk.js';
 import { U1, V0, V1 } from '../grid.js';
 import '../zones/index.js';
 import { flash } from '../zones/light.js';
+import { temp, HOT } from '../zones/spring.js';
 import { makeLife } from '../life/kit.js';
 
 let bad = 0, seed = +process.env.SEED || 1; const check = (ok, what, more = '') => { if (!ok) bad++; console.log(ok ? '通过' : '失败', what, more); };
@@ -22,9 +23,9 @@ const soft = c => Object.assign(mesh(c), { u: { uOpen: { value: 1 }, uBend: { va
 const DT = 1 / 30, nop = () => { };
 function visit(z, sea = LOW) {
   const life = makeLife({ scene: new THREE.Scene(), mesh, soft }, {}), got = new Set(), me = { x: 0, y: 0, z: 0, u: 0, v: 0, still: 0, focus: null }, pt = { on: false, x: 0, z: 0, v: 0 }; let at = z.start; for (const _ of life.populate(z));
-  const E = { t: 0, dt: DT, night: 0, sky: 'day', sea, rising: 0, dive: 0, me, pt, foot, now: () => E.t, note: k => got.add(k), see: k => got.add(k), lvl: (x, y) => Math.max(pool(x, y), E.sea), rip: nop, say: nop, blip: nop, splash: nop, ink: nop, puff: nop, beat: nop };
+  const E = { t: 0, dt: DT, night: 0, sky: 'day', sea, rising: 0, dive: 0, me, pt, foot, now: () => E.t, note: k => got.add(k), see: k => got.add(k), lvl: (x, y) => Math.max(pool(x, y), E.sea), rip: nop, say: nop, blip: nop, splash: nop, ink: nop, puff: nop, beat: nop, refill: relevel };
   const S = {
-    life, got, E, z, all: k => life.all.filter(c => c.type === k && !c.hidden),
+    life, got, E, z, all: k => life.all.filter(c => c.type === k && !c.hidden), all0: k => life.all.filter(c => c.type === k),
     frame() { E.t += DT; me.still += DT; life.update(E, ...at); }, run(s) { for (let i = 0; i < s / DT; i++) S.frame(); },
     until(k, s) { for (let i = 0; i < s / DT && !got.has(k); i++) S.frame(); },
     stand(u, v) { at = [me.u, me.v] = [u, v]; [me.x, me.z] = XZ(u, v); const g = foot(me.x, me.z, z.sea); E.dive = E.sea - g > SWIM ? 1 : 0; me.y = E.dive ? Math.min(g + .44, E.sea - .2) : g; me.still = 0; me.focus = null; S.run(1); },
@@ -42,8 +43,53 @@ function visit(z, sea = LOW) {
 
 /* 每一条怎么做出来。没写在这里的，就是走过去蹲下、碰一下 */
 const DO = {
+  /* 小溪 */
+  mayfly(S) { S.crouch('riff'); S.poke(S.all('mayfly')[0]); S.not('mayfly', '虫还没跑到背面就记下了'); S.until('mayfly', 6); },
+  blackfly(S) { S.crouch('lip'); S.poke(S.all('blackfly')[1]); S.not('blackfly', '还没爬回来就记下了'); S.until('blackfly', 12); },
+  strider(S) { S.crouch('plunge'); S.poke(S.all('strider')[0]); S.run(2); S.not('strider', '碰它一下也记下了'); const p = S.E.me.focus, [x, z] = XZ(p.u, p.v); S.point(x, z); S.poke(S.all('probe')[0]); S.until('strider', 8); },
+  spit(S) { S.crouch('plunge'); S.poke(S.all('spit')[1]); S.not('spit', '鱼还没吐出来就记下了'); S.until('spit', 12); },
+  caddis(S) { S.crouch('case'); S.poke(S.all('caddis')[0]); S.run(3); S.not('caddis', '还没给材料就记下了'); S.poke(S.all('cap')[0]); S.not('caddis', '还没粘上去就记下了'); S.until('caddis', 12); },
+  leafy(S) { S.crouch('pack'); S.poke(S.all('leafy')[0]); S.run(3); S.not('leafy', '还没开始啃就记下了'); S.until('leafy', 30); },
+  drift(S) { S.crouch('net'); const c = S.all('drift')[0]; S.poke(c); S.run(7); S.not('drift', '白天也记下了'); S.E.night = 1; S.run(1); S.poke(c); S.until('drift', 4); },
+  dipper(S) { S.poke(S.all('dipper')[0]); S.not('dipper', '还没下水就记下了'); S.until('dipper', 6); },
   /* 盐沼 */
   fiddler(S) { S.crouch('bank'); S.until('fiddler', 20); },
+  bar(S) { S.crouch('bar'); const c = S.all0('sill')[0], dig = (a, b) => { for (let u = a; u < b; u += .03) S.point(...XZ(u, -42 + 1.3 + .10 * Math.sin(u * 1.4 + .6))); S.away(); }; S.E.sea = HIGH; dig(.95, 4.15); S.run(2); S.not('bar', '涨着潮也冲开了'); S.E.sea = LOW; dig(.95, 2.5); S.run(3); S.not('bar', '沟还没划到头就冲开了'); dig(2.3, 4.15); S.until('bar', 20); S.run(4); if (c.st !== 'empty') throw '没流干'; },
+  stray(S) { DO.bar(S); for (const c of S.all('stray').slice(0, 5)) S.poke(c); S.run(1); S.until('stray', 2); S.leave(); S.run(20); if (S.all0('sill')[0].st !== 'sand') throw '人走开以后沙坝没有补回来'; },
+  wedge(S) { S.crouch('wedge'); S.poke(S.all('drop')[0]); S.run(6); S.not('wedge', '只滴了一瓶就记下了'); S.poke(S.all('drop')[1]); S.until('wedge', 8); },
+  goby(S) { S.crouch('goby'); S.poke(S.all('goby')[0]); S.run(1); S.not('goby', '沙还没清完就记下了'); S.until('goby', 30); },
+  steelhead(S) { S.crouch('scale'); S.poke(S.all('pail')[0]); S.run(3); S.not('steelhead', '只量了一条就记下了'); S.poke(S.all('pail')[1]); S.until('steelhead', 5); },
+  cake(S) { S.crouch('cake'); const c = S.all('cake')[0], p = S.all0('probe').find(c => c.pid === 'cake'); S.poke(c); S.run(1.2); S.not('cake', '还没点颜色就记下了'); for (let k = -70; k < 70 && !S.got.has('cake'); k++) { S.point(p.x + k * .006, p.z + k * .006); if (p.i > 0 && p.i < 4) S.life.poke(p, S.E); } },
+  tule(S) { S.crouch('root'); S.run(2); S.not('tule', '还没盖布就记下了'); S.poke(S.all('tule')[0]); S.until('tule', 9); },
+  /* 牡蛎滩 */
+  oyster(S) { S.crouch('bell'); const [a, b] = S.all('oyster'); S.poke(a); S.run(12); S.not('oyster', '只挤了一只就记下了'); S.poke(b); S.until('oyster', 6); },
+  inn(S) { S.crouch('pipe'); S.poke(S.all('inn')[0]); S.run(4); S.not('inn', '网还没吞掉就记下了'); S.until('inn', 14); },
+  comb(S) { S.crouch('glint'); const c = S.all('torch')[0]; S.poke(c); S.run(3); S.poke(c); S.run(3); S.not('comb', '白天开关灯也记下了'); S.E.night = 1; S.run(1); S.poke(c); S.run(2); S.not('comb', '灯还没重新打开就记下了'); S.poke(c); S.until('comb', 4); },
+  caprel(S) { S.crouch('rope'); S.poke(S.all('caprel')[0]); S.run(2); S.not('caprel', '碰了妈妈也记下了'); S.poke(S.all('loner')[0]); S.run(3); S.not('caprel', '还没打完就记下了'); S.until('caprel', 8); },
+  noodle(S) { S.crouch('slat'); S.poke(S.all('noodle')[0]); S.not('noodle', '碎屑还没运到就记下了'); S.until('noodle', 12); },
+  herring(S) { const c = S.all('herring')[0], near = () => { const [u, v] = UV(c.x, c.z); S.stand(u + 1.6, v + .5); }; near(); S.run(12); S.not('herring', '白天也听见了'); S.E.night = 1; for (let i = 0; i < 8 && !S.got.has('herring'); i++) { near(); S.run(6); } },
+  sturgeon(S) { const c = S.all('sturgeon')[0]; S.poke(c); S.not('sturgeon', '还没吸进去就记下了'); S.until('sturgeon', 6); },
+  /* 热泉 */
+  hue(S) { S.crouch('band'); const p = S.E.me.focus, at = (a, b) => { for (let i = 0; i < 4000; i++) { const u = p.u + (i % 60 - 30) * .017, v = p.v + ((i / 60 | 0) - 33) * .017, T = temp(u, v - S.z.c); if (T >= a && T < b) return XZ(u, v); } throw `找不到 ${a} 到 ${b} 度的地方`; }, tap = (a, b) => { S.hold(...at(a, b), .3); S.poke(S.all('probe').find(c => c.pid === 'band')); }; tap(77, 90); S.not('hue', '光着的地方也记下了'); tap(55, 66); S.not('hue', '橙的地方也记下了'); tap(71.5, 74.8); },
+  slide(S) { S.crouch('rack'); const [a, b] = S.all('slide'); S.poke(a); S.run(11); S.not('slide', '只泡了一片就记下了'); S.poke(b); S.run(5); S.not('slide', '还没泡够一天就记下了'); S.until('slide', 6); },
+  shade(S) { S.crouch('plate'); S.run(9); S.poke(S.all('shade')[0]); S.run(3); S.not('shade', '还没晒回来就记下了'); S.until('shade', 9); },
+  coin(S) { S.crouch('wish'); const J = S.all('junk'); S.poke(J[0]); S.run(1); S.poke(J[1]); S.run(7); if (J[1].st !== 'in') throw '网还在忙就又捞了一样'; S.poke(J[1]); S.run(8); S.not('coin', '还剩一样就记下了'); S.poke(J[2]); S.until('coin', 9); if (HOT.wish < 77) throw '三样都捞完了，水还没到七十八度'; },
+  hotfly(S) { S.crouch('felt'); const p = S.E.me.focus, T = () => temp(p.u, p.v - S.z.c); if (T() < 48) throw `没堵的时候只有 ${T()} 度`; S.poke(S.all('hotfly')[0]); S.run(4); S.not('hotfly', '蝇还没来就记下了'); if (T() > 43) throw `堵上以后还有 ${T()} 度`; S.until('hotfly', 12); S.run(36); if (S.all('hotfly')[0].st !== 'open' || T() < 48) throw '石头没有冲开'; },
+  hotgrass(S) { S.crouch('heat'); const c = S.all('hotgrass')[0]; S.poke(c); S.poke(c); S.run(12); S.not('hotgrass', '五十度就记下了'); S.poke(c); S.run(4); S.not('hotgrass', '还没到第十天就记下了'); S.until('hotgrass', 8); if (c.w[0] < .9 || c.w[1] > 0) throw '左边该枯、右边该绿'; },
+  twig(S) { S.crouch('rime'); const c = S.all('twig')[0]; S.poke(c); S.run(3); S.poke(c); S.run(5); S.not('twig', '还没掰开就记下了'); S.poke(c); S.until('twig', 3); },
+  /* 硫磺滩 */
+  bath(S) { S.crouch('soak'); const p = S.E.me.focus, dig = s => { for (let i = 0; i < s * 30; i++) { const a = i * .21, r = .25 + .75 * Math.abs(Math.sin(i * .031)); S.point(...XZ(p.u + Math.cos(a) * p.ru * r, p.v + Math.sin(a) * p.rv * r)); } S.away(); }; S.E.sea = HIGH; dig(12); S.not('bath', '涨着潮也刨开了'); S.E.sea = LOW; dig(.6); S.not('bath', '才刨了两下就记下了'); dig(16); S.until('bath', 1); S.E.sea = HIGH; S.run(5); if (S.all0('bath')[0].n > .05) throw '涨潮以后坑没有填平'; },
+  fur(S) { S.crouch('vein'); S.poke(S.all('fur').find(c => c.pid === 'vein')); S.run(4); S.not('fur', '只看了一只就记下了'); S.crouch('far'); S.poke(S.all('fur').find(c => c.pid === 'far')); S.until('fur', 4); },
+  castle(S) { S.crouch('castle'); S.poke(S.all('castle')[0]); S.run(5); S.not('castle', '才粘一粒就记下了'); S.until('castle', 14); },
+  owllimpet(S) { S.crouch('farm'); S.poke(S.all('owllimpet')[0]); S.run(3); S.not('owllimpet', '没放小帽贝也记下了'); S.poke(S.all('hop2')[0]); S.run(3); S.not('owllimpet', '还没推出去就记下了'); S.until('owllimpet', 16); S.run(9); if (S.all('owllimpet')[0].st !== 'home') throw '大的没有回到老地方'; },
+  robo(S) { S.crouch('heap'); const c = S.all('robo')[0]; S.hold(c.x - .12, c.z + .02, .3); S.poke(S.all('probe').find(c => c.pid === 'heap')); S.run(2); S.not('robo', '点真贻贝也记下了'); S.poke(c); S.until('robo', 3); },
+  slater(S) { S.crouch('slab'); S.poke(S.all('slater')[0]); S.run(3); S.not('slater', '碰它一下也记下了'); S.poke(S.all('cloth')[0]); S.run(1.5); S.not('slater', '水还没爬上去就记下了'); S.until('slater', 12); },
+  /* 海底泉 */
+  warm(S) { S.crouch('chim'); const c = S.all0('warm'); S.hold(c[0].x, c[0].z, 1); S.hold(c[1].x, c[1].z, 1); S.hold(c[1].x + .3, c[1].z + .3, 3); S.not('warm', '只找到两个就记下了'); S.hold(c[2].x, c[2].z, 1); S.until('warm', 1); },
+  thrix(S) { S.crouch('wool'); const c = S.all('thrix')[0]; S.poke(c); S.run(2); S.poke(c); S.run(2); S.not('thrix', '才两根就记下了'); S.poke(c); S.until('thrix', 3); },
+  abalone(S) { S.crouch('nook'); const c = S.all('abalone')[0]; S.poke(c); S.run(6); if (c.st !== 'home') throw '大白天跑出来了'; S.not('abalone', '白天也记下了'); S.E.night = 1; S.until('abalone', 25); S.E.night = 0; S.run(14); if (c.st !== 'home') throw '天亮了没有回石缝'; },
+  lucine(S) { S.crouch('mudcut'); const c = S.all('lucine'); S.poke(c[0]); S.poke(c[1]); S.run(9); S.not('lucine', '只点开两只就记下了'); S.poke(c[2]); S.until('lucine', 10); },
+  podarke(S) { S.crouch('maze'); const s = S.all('batstar')[0], w = S.all('podarke')[0]; S.poke(s); S.run(3); S.not('podarke', '没放小虫也记下了'); for (let i = 0; i < 5 && !S.got.has('podarke'); i++) { S.poke(w); for (let j = 0; j < 600 && w.st !== 'rest' && w.st !== 'hide'; j++) S.frame(); if (w.k !== s.k) S.not('podarke', '进错了屋也记下了'); if (w.st !== 'rest' && w.st !== 'hide') throw '小虫走不到头'; } },
   killi(S) { S.crouch('creek'); const L = S.all('killi'); S.poke(L.find(c => !c.sick)); S.not('killi', '没染虫的鱼也记下了'); S.poke(L.find(c => c.sick)); },
   rail(S) { S.crouch('rail'); S.poke(S.all('rail')[0]); S.run(10); S.not('rail', '还没涨潮就记下了'); S.E.sea = HIGH; S.until('rail', 20); },
   /* 沙丘 */
@@ -133,7 +179,8 @@ const KIND = {}, same = []; // 每一种动物归哪块地管。两块地用了�
 for (const z of WANT) {
   const S = visit(z); for (const o of ['U', 'POKE']) for (const [k, f] of Object.entries(S.life.L[o])) { const t = KIND[o + k] ??= [z, String(f)]; if (t[1] !== String(f)) same.push(`${k}（${t[0].name}、${z.name}）`); }
   const out = S.life.all.filter(c => {
-    const p = c.root.position, w = pool(c.x, c.z), g = height(c.x, c.z); if (![c.x, c.z, p.x, p.y, p.z].every(Number.isFinite)) return true;
+    const p = c.root.position, w = pool(c.x, c.z), g = height(c.x, c.z); if (![c.x, c.z, c.r, p.x, p.y, p.z].every(Number.isFinite)) return true; // r 是点得到的半径，不能被别的东西盖掉
+
     if (z.sea) { const [u, v] = UV(c.x, c.z); return (!c.hidden && (u < z.u0 || u > z.u1 || v < z.v0 || v > z.v1)) || (!FLOAT.includes(c.type) && (c.y > LOW || (!WALL.includes(c.type) && c.y < g - .3))); } // 海里的：在这块地里面，而且最低潮的时候也泡在水里
     return (WET.includes(c.type) && w - g < .02) || (DRY.includes(c.type) && w - g > (c.type === 'heron' ? .5 : .02));
   });

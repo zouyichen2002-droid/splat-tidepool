@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>退潮以后</title>
-<meta name="claude:search" content="退潮以后：一整条能走、能潜下去的像素海岸，十五个地方。岸后面是盐沼、沙丘、柏树林、灯塔崖、老盐田，岸上是海草湾、沉船滩、退潮礁、石拱湾、旧栈桥，水下是海草床、沙底、海带林、暗礁、桥桩下。伸手碰海葵、寄居蟹、沙钱，拉起蟹笼，敲响石柱，提起盐田的闸门，抬头看树枝上的帝王蝶；潜下去找海獭、狼鳗、灰鲸，看到的写进 100 条手记。画面由近六百万片泼溅实时打光，潮水会涨会落。Pixel-art splat coastline, tide pools, salt marsh, dunes, lighthouse, kelp forest, diving, Three.js.">
+<meta name="claude:search" content="退潮以后：一整条能走、能潜下去的像素海岸，二十一个地方。岸后面是小溪、盐沼、沙丘、柏树林、灯塔崖、老盐田、热泉，岸上是河口、海草湾、沉船滩、退潮礁、石拱湾、旧栈桥、硫磺滩，水下是牡蛎滩、海草床、沙底、海带林、暗礁、桥桩下、海底泉。伸手碰海葵、寄居蟹、沙钱，拉起蟹笼，敲响石柱，提起盐田的闸门，抬头看树枝上的帝王蝶；潜下去找海獭、狼鳗、灰鲸，看到的写进 140 条手记。画面由八百多万片泼溅实时打光，潮水会涨会落。Pixel-art splat coastline, tide pools, salt marsh, dunes, lighthouse, creek, hot spring, hydrothermal vent, kelp forest, diving, Three.js.">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -23,8 +23,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-of
 #nb{background:var(--pan);pointer-events:auto}
 #way{position:fixed;left:0;right:0;top:16px;width:max-content;margin:auto;z-index:2}
 #wb{display:block;margin:auto;background:var(--pan);font-weight:700}#wb i{display:inline-block;margin-left:8px;font-style:normal;color:var(--dim)}#wb[aria-expanded=true] i{transform:rotate(180deg)}
-#map{position:static;display:block;margin-top:6px;background:#10262b}#map>div{display:flex;align-items:center}#map>div+div{border-top:1px solid #294247}#map span{flex:none;width:52px;padding-left:12px;color:var(--dim);font-size:13px}
-#map button{flex:1;white-space:nowrap}#map [data-wait]{color:#8ea3a0}#map [aria-current=true]{background:var(--ink);color:#132a2f}
+#map{position:static;display:grid;grid-template-columns:52px repeat(var(--n),auto);gap:1px 0;margin-top:6px;background:#294247}#map>div{display:contents}#map span{padding-left:12px;color:var(--dim);font-size:13px;line-height:40px}
+#map span,#map button{background:#10262b;white-space:nowrap}#map [data-wait]{color:#8ea3a0}#map [aria-current=true]{background:var(--ink);color:#132a2f}
 #place{position:fixed;left:50%;top:24%;transform:translateX(-50%);margin:0;font-size:40px;font-weight:700;letter-spacing:.2em;text-indent:.2em;white-space:nowrap;text-shadow:0 2px 0 #0d2226;opacity:0;transition:opacity .6s;pointer-events:none}#place.on{opacity:1}
 .g{display:flex;align-items:center;background:var(--pan)}
 nav{position:fixed;left:20px;right:20px;bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;pointer-events:none}
@@ -50,8 +50,9 @@ input[type=range]{width:130px;height:40px;margin:0 8px;accent-color:var(--ink);b
 .ready #load{opacity:0}
 body:not(.ready) nav,body:not(.ready) header{visibility:hidden}
 @media(max-width:1240px){#act{bottom:118px}#say{bottom:174px}}
+@media(max-width:600px){#map{grid-template-columns:repeat(3,1fr);grid-template-rows:32px repeat(var(--n),44px);grid-auto-flow:column}#map span{padding:0;line-height:32px;text-align:center}}
 @media(max-height:480px){#help{display:none}#act{bottom:66px}#say{bottom:118px}}
-@media(max-width:760px){header{left:12px;right:12px;top:10px}#way{top:10px}#map{position:fixed;left:10px;right:10px;top:54px;bottom:auto}#map button{padding:0 2px;min-height:44px}#map span{width:38px;padding-left:8px;font-size:12px}#place{font-size:30px}nav{left:10px;right:10px;bottom:10px;gap:6px}#help{display:none}button{padding:0 9px;min-height:44px;font-size:14px}input[type=range]{width:104px;height:44px}#act{bottom:128px}#say{bottom:184px;font-size:16px}#card{left:10px;top:64px;width:calc(100% - 20px);font-size:14px;line-height:1.5}#book{right:10px;top:10px;bottom:10px;width:calc(100% - 20px)}}
+@media(max-width:760px){header{left:12px;right:12px;top:10px}#way{top:10px}#map{position:fixed;left:10px;right:10px;top:54px;bottom:auto}#map button{padding:0 2px;min-height:44px}#map span{font-size:12px}#place{font-size:30px}nav{left:10px;right:10px;bottom:10px;gap:6px}#help{display:none}button{padding:0 9px;min-height:44px;font-size:14px}input[type=range]{width:104px;height:44px}#act{bottom:128px}#say{bottom:184px;font-size:16px}#card{left:10px;top:64px;width:calc(100% - 20px);font-size:14px;line-height:1.5}#book{right:10px;top:10px;bottom:10px;width:calc(100% - 20px)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>

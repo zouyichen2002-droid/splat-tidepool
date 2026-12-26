@@ -1,12 +1,11 @@
 // 盐沼里的动物。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, pool, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { mid } from '../zones/marsh.js';
 import { V, G, damp, turn, m, any, dist, strand, crabParts, bird } from './kit.js';
 import { loft, fish } from './swim.js';
 
-const C = V0 + ZW * .5;
+const C = -28;
 export const notes = [
   ['fiddler', '招潮蟹', '泥岸，蹲下来别动，等它们自己出来', '雄蟹一只钳子大得像提着把琴，一下一下往上举，像在招手。', '大钳断了还能再长，新的又轻又没力气。别处有一种招潮蟹，有的地方四成多的雄蟹举着的都是这种样子货，对手照样不敢惹，雌蟹也看不出来。'],
   ['horn', '角螺', '泥岸和沟里的水坑边，捡起一只', '它一缩，用一片角质的小门把口堵上了。', '好多角螺已经不归自己管了：里头住着一窝吸虫，能占到它体重的四分之一。虫也分工，有的管生；有的又瘦、嘴又大，专咬别家来抢地盘的虫。'],

@@ -3,12 +3,11 @@ import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, pool, clamp, lerp } from '../coast.js';
 import { YAW, wrack } from '../props.js';
 import { edge, flat, rip, TIMBER } from '../zones/beach.js';
-import { V0, ZW } from '../grid.js';
 import { common } from './common.js';
 import { G, damp, turn, m, any, dist, snail, strand, bird } from './kit.js';
 import { fish } from './swim.js';
 
-const C = V0 + ZW * 1.5;
+const C = -14;
 export const notes = [
   ['mole', '沙蟹', '浪边，碰一下沙里冒出来的两根小羽毛', '它不掉头，倒着往下挖，一眨眼就没了。', '从动手到完全埋住，大约只要一秒半；慢一点，下一个浪就把它卷走了。那两根羽毛是触角，浪往回退的时候张开，滤水里的浮游生物吃。'],
   ['sander', '三趾滨鹬', '浪边，站住别动，等它们自己跑过来', '浪退它们追，浪来它们逃，趁沙子还软，飞快地啄几口。', '浪刚退的时候沙子最松，里面的沙蟹最好找。它们比别的滨鹬少一根朝后的脚趾，所以叫三趾滨鹬。'],

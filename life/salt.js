@@ -2,12 +2,11 @@
 import * as THREE from 'three';
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, pool, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { YAW, sheet } from '../props.js';
 import { PAN, PUMP, CUT } from '../zones/salt.js';
 import { V, G, damp, turn, m, any, strand, bird } from './kit.js';
 
-const C = V0 + ZW * 4.5, at = (u, b) => XZ(u, C + b);
+const C = 28, at = (u, b) => XZ(u, C + b);
 export const notes = [
   ['gate', '闸门', '两格池子中间，把闸板的手轮多摇几下', '闸板一提，橙色的水哗地冲进粉红的池子，搅出一道道花纹。', '一池比一池咸，颜色是里面住的东西：绿的是藻，橙的是卤虫，粉红的是最不怕咸的藻和细菌。盐场停了以后，湾区把堤一段段挖开，有三格池子九年里长回了将近七十公顷盐沼。'],
   ['brine', '卤虫的卵', '橙色的池子边，捻一捻那道褐色的沫子', '全是比针尖还小的褐色颗粒：卤虫的卵，干着也能等。', '有人把它泡在没有一点氧气的水里，四年后还有六成活着。漫画书上卖过的「海猴子」就是它，放进水里，一天左右就孵出来。'],

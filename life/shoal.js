@@ -1,13 +1,12 @@
 // 暗礁的动物：石洞里的狼鳗、一开枪就冒泡的枪虾、会跳舞的海蛞蝓、一片一个颜色的草莓海葵、会拉琴的龙虾。
 import { Cloud, K, rr, noise, sm } from '../splat.js';
 import { XZ, UV, height, profile, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { wallAt } from '../zones/shoal.js';
 import { V, G, damp, m, any, dist, strand } from './kit.js';
 import { common } from './common.js';
 import { at, loft, fin, fish, school, spine, bloom, FLOWER, dots, glow } from './swim.js';
 
-const C = V0 + ZW * 3.5;
+const C = 14;
 export const notes = [
   ['wolfeel', '狼鳗', '石缝里的洞，碰一下洞口的海胆，递过去', '洞里探出一张皱巴巴的大脸，咔嚓一口，连刺带壳嚼碎了。', '它不是鳗，是狼鱼一家的。一个洞能住好多年。下了卵，两口子就盘在上面守着，一万来颗，要守十六个星期。样子凶，吃的只是海胆和螃蟹。'],
   ['snap', '枪虾', '碎石地，碰一下那只大钳子的小虾', '啪！钳口闪了一下光，三脚架上的屏幕跟着跳了一大下。', '响的不是钳子，是钳子甩出来的那个气泡塌下去的声音。塌的一瞬间里面至少有五千度，还会发光。二战时，海军的声呐老被一片噼啪声盖住，圣迭戈的科学家查了半天，查出来的就是它。'],

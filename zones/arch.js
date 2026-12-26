@@ -1,12 +1,12 @@
 // 石拱湾：岩浆冷下来裂成的六角石柱。一道石拱跨在涌浪沟上，后面的崖壁里有个海蚀洞。
 import { noise, fbm, sm } from '../splat.js';
 import { XZ, profile, height, pool, near, blend, mix, lerp, bands, rockAt } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { hash, cellAt, poly, pillars } from './columns.js';
 import * as G from '../growth.js';
 import { at, lantern, screen, wrack } from '../props.js';
+import { V0, ZW } from '../grid.js';
 
-const C = V0 + ZW * 3.5; // 这块地正中间的 v
+const C = 14; // 这块地正中间的 v
 export const AV = C - 2.1, CV = C + 3.5; // 石拱、海蚀洞的正中
 const spots = [
   { id: 'cave', name: '海蚀洞', u: -4.62, v: CV, ru: .62, rv: .95, dep: .34, rim: .86, h: 2.5, el: .78, stand: [-3.5, CV - 1.0] },
@@ -40,7 +40,7 @@ const basalt = (x, y, z) => { const a = fbm(x * 1.1, y * 1.1, z * 1.1), b = fbm(
 const tint = (x, y, z, ny, lv) => { const [c, b] = basalt(x, y, z), k = bands(c, x, y, z, ny, lv, b); return y > .95 ? mix(k, c, ny > .8 ? .30 : .62) : k; }; // 高处的地衣淡一点，侧面更淡
 
 // 整根都在这块地里的才归这里画。u 过了 4.7 就是海底，归浅海那块地铺
-const whole = (u, v) => { const [X, Z] = XZ(u, v), [k, t] = blend(X, Z, v); return k === 3 && !t; }, close = (c, p) => Math.hypot(c.u - p.u, c.v - p.v) < 1.3;
+const whole = (u, v) => { const [X, Z] = XZ(u, v), [k, t] = blend(X, Z, v); return !t && V0 + ZW * (k + .5) === C; }, close = (c, p) => Math.hypot(c.u - p.u, c.v - p.v) < 1.3;
 const { own, draw } = pillars({ top, hang, tint, low: -1.42, mine: c => c.u > -7 && c.u < 4.7 && whole(c.u, c.v) && poly(c).every(p => whole(p[0], p[1])), step: (c, y) => near(c.x, c.z, 1.35) || close(c, P.hex) || close(c, P.surf) ? .0215 : y < -.85 ? .052 : .033, wall: c => near(c.x, c.z, 1.35) ? .023 : .034 });
 
 const lights = [{ p: [0, 0, 0], c: [6.2, 3.1, 1.1], r: 5.2, on: n => .5 + .55 * n }, { p: [0, 0, 0], c: [6.0, 3.2, 1.2], r: 5.0, lamp: 1 }];

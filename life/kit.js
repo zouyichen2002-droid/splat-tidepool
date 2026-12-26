@@ -1,7 +1,7 @@
 // 动物共用的部分：几种身体的画法，把它们放到石头上、水里的办法，和每一帧的更新。每块地有谁写在旁边的文件里。
 import * as THREE from 'three';
 import { Cloud, K, rnd, rr, sm, noise, setSeed } from '../splat.js';
-import { SPOTS, XZ, height, normal, pool, lerp } from '../coast.js';
+import { SPOTS, XZ, UV, height, normal, pool, lerp } from '../coast.js';
 
 export const V = (...a) => new THREE.Vector3(...a), UP = V(0, 1, 0), G = () => new THREE.Group(), damp = (r, dt) => 1 - Math.exp(-r * dt);
 export const turn = (a, b, k) => { const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
@@ -29,8 +29,37 @@ export function urchin(r) {
 export function snail(c, r, col, band, mt = K.BODY) { // 螺壳：一串越来越小的球绕着轴往上叠
   let y = r * .7, q = r, a = 0; const n = r < .017 ? 11 : 22; for (let i = 0; i < n; i++) { const f = i / n, d = r * .52 * (1 - f); q = r * (1 - f * .88) * .78; const C = i % 4 === 0 ? band : col; c.in(Math.cos(a) * d, y, Math.sin(a) * d).ball(q, q * .82, q, m(C, C.map(v => v * .82), { k: mt }), Math.max(.0052, r * .24)); c.out(); a += 18.7 / n; y += r * 1.6 / n * (1 - f * .3); }
 }
+// 把做好的模型整个放大 k 倍，每一片也跟着变大（只改 .scale 的话片还是原来那么大，会露出缝来）
+export const big = (c, k) => { for (let i = 0; i < c.n; i++) for (const j of [0, 1, 2, 9, 10]) c.f[i * 18 + j] *= k; return c; };
+// 玻璃箱子里点着灯：里头的东西自己发亮，不管太阳照不照得到
+export const lit = (c, k = .55) => { for (let i = 0; i < c.n; i++) { const o = i * 18; c.f[o + 11] *= k; c.f[o + 12] *= k; c.f[o + 13] *= k; c.f[o + 14] = 2; c.f[o + 15] = K.GLOW; } return c; };
+// 竖着的一面玻璃：T 是它在哪（u、底有多高 y），v 是正中间，p 是从哪儿凑近看。on 把玻璃上的 (x 往右, y 往上, z 朝镜头) 换成世界上的位置，at 是手指正指着玻璃上的哪儿
+export const pane = (T, v, p) => ({ on(x, y, z = 0) { const a = XZ(T.u, v); return [a[0] + (x + z) * .70711, T.y + y, a[1] + (z - x) * .70711]; }, at(E) { const [u, w] = UV(E.pt.x, E.pt.z); return [w - v, (E.pt.y ?? (p.dep === undefined ? p.rim : p.rim - .12)) + (T.u - u) * Math.tan(p.el) - T.y]; } });
+// 小数码管：n 个数字，每个高 H。set('73') 换字，写成空的就全灭
+const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }, BAR = { a: [0, 1, 1], b: [.5, .75, 0], c: [.5, .25, 0], d: [0, 0, 1], e: [-.5, .25, 0], f: [-.5, .75, 0], g: [0, .5, 1] };
+export function meter(mesh, n, H, col = [255, 124, 64]) {
+  const c = new Cloud(256), W = H * .54, ids = []; for (let i = 0; i < n; i++) for (const k in BAR) { const [x, y, flat] = BAR[k]; for (let j = -1; j < 2; j++) { ids.push([i, k]); c.push((i - (n - 1) / 2) * H * .84 + x * W + (flat ? j * W * .26 : 0), y * H + (flat ? 0 : j * H * .13), 0, 0, 0, 1, flat ? 1 : 0, flat ? 0 : 1, 0, flat ? W * .24 : H * .13, H * .062, ...col, 2, K.GLOW); } }
+  const m = mesh(c), S = m.geometry.attributes.aS, s0 = S.array.slice(); let now; const set = t => { t = String(t).padStart(n); if (t === now) return; now = t; ids.forEach(([i, k], q) => { const on = SEG[t[i]]?.includes(k); S.array[q * 4] = on ? s0[q * 4] : 0; S.array[q * 4 + 1] = on ? s0[q * 4 + 1] : 0; }); S.needsUpdate = true; }; set(''); return { m, set };
+}
 // 一根细线：腿、须、鳍条
 export function strand(c, p, w, col, k = K.BODY, st = .0062) { for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), S = Math.max(1, Math.round(l / st)); d.normalize(); for (let j = 0; j < S; j++) { const t = (j + .5) / S, q = .85 + rnd() * .3; c.push(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 0, 1, 0, d.x, d.y, d.z, l / S * .75, w, col[0] * q, col[1] * q, col[2] * q, 0, k, 0); } } }
+// 直接改网格里每一片的位置、方向、大小、颜色。浏览器里方向存成整数，测试里是小数。off() 全藏起来
+export const parts = M => { const a = M.geometry.attributes; return { P: a.aPos.array, T: a.aT.array, S: a.aS.array, C: a.aC.array, s0: a.aS.array.slice(), q: a.aT.array instanceof Int8Array ? 127 : 1, off() { for (let i = 0; i < this.S.length; i += 4) this.S[i] = this.S[i + 1] = 0; }, up(...k) { for (const n of k) a[n].needsUpdate = true; } }; };
+// 放大镜：一圈铜边，里头一块深色的底，正面朝 +z。看小东西的时候画在它前面
+export function lens(mesh, R, col = [20, 50, 58]) {
+  const g = G(), d = new Cloud(1024), o = new Cloud(512), N = Math.round(420 * (R / .158) ** 2); for (let j = 0; j < N; j++) { const r = Math.sqrt((j + .5) / N), a = j * 2.39996, k = rr(.94, 1.06) * (1.25 - .55 * r); d.push(Math.cos(a) * r * R, Math.sin(a) * r * R, 0, 0, 0, 1, 1, 0, 0, .0158, .0150, col[0] * k, col[1] * k, col[2] * k, 2, K.GLOW, 0); }
+  for (const [r, s, k] of [[R + .006, .0088, 1], [R + .014, .0080, .72]]) { const n = Math.round(608 * R); for (let j = 0; j < n; j++) { const a = j / n * 6.2832; o.push(Math.cos(a) * r, Math.sin(a) * r, .004, Math.cos(a) * .4, Math.sin(a) * .4, .9, -Math.sin(a), Math.cos(a), 0, .0085, s, 198 * k, 152 * k, 84 * k, 0, K.BODY, 0); } }
+  for (const [a, l] of [[2.2, .9], [2.5, .5]]) for (let j = 0; j < 7; j++) o.push(Math.cos(a + j * .035) * R * .86, Math.sin(a + j * .035) * R * .86, .006, 0, 0, 1, -Math.sin(a), Math.cos(a), 0, .006, .0026, 150 * l, 190 * l, 190 * l, 2, K.GLOW, 0); g.add(mesh(d), mesh(o)); return g;
+}
+// 手指当温度计：一根细杆，杆头一块小黑牌，写着指尖那一点几度。temp(u, v) 不在水里就给 0；k 按那一处镜头的大小来；read 返回旁边那行字
+export function gauge(L, pid, k, temp, read, tap) {
+  const { mesh } = L, dark = m([30, 32, 36], [40, 42, 46]), cream = m([214, 204, 178], [180, 168, 142]), g = G(), a = new Cloud(128), b = new Cloud(1024), p = L.by[pid], card = G(), Z = .36 * k; rod(a, [[0, 0, Z], [-.026, .062, Z], [-.052, .125, Z]], .0062, [150, 62, 46]); a.in(0, 0, Z).ball(.0085, .0095, .0085, m([224, 60, 40]), .005).out(); b.in(-.085, .120, -.004).box(.176, .108, .010, cream, .0115).out().in(-.085, .127, .002).box(.156, .094, .010, dark, .0115).out();
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832; b.push(-.026 + Math.cos(a) * .0085, .198 + Math.sin(a) * .0085, .013, 0, 0, 1, 1, 0, 0, .0042, .0036, 255, 124, 64, 2, K.GLOW, 0); }
+  const st = mesh(big(a, k)), d = meter(mesh, 2, .062 * k); card.add(mesh(big(b, k))); d.m.position.set(-.098 * k, .143 * k, .013 * k); card.add(d.m); card.position.z = Z; g.add(st, card); g.traverse(o => o.layers.set(2)); g.rotation.set(-p.el, Math.PI / 4, 0, 'YXZ'); g.visible = false; L.scene.add(g); // 往镜头这边挪了一截，免得被坡挡住；不投影子
+  const c = L.probe(pid, (x, z, c, E) => { const [u, v] = UV(x, z), T = temp(u, v, E), low = (u - p.u) * Math.sin(p.el) < -.20 * p.h; g.visible = T > 0; g.position.set(x, E.pt.y ?? p.rim, z); st.rotation.z = low ? 2.3 : 0; card.position.set(low ? -.010 * k : 0, low ? -.330 * k : 0, Z); d.set(T > 0 ? Math.round(T) : ''); return read(T, u, v, c, E) || ''; }, tap); c.off = () => { g.visible = false; }; return c;
+}
+// 贴在竖面上的细线（玻璃箱里的根、架子上的绳）：面朝镜头，正着竖也画得出来
+export function rod(c, p, w, col, st = .007) { for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), S = Math.max(1, Math.round(l / st)); d.normalize(); for (let j = 0; j < S; j++) { const t = (j + .5) / S, q = rr(.92, 1.08); c.push(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 0, .3, 1, d.x, d.y, d.z, l / S * .8, w, col[0] * q, col[1] * q, col[2] * q, 0, K.BODY, 0); } } }
 export function crabParts(s, col, dark, claw) {
   const body = new Cloud(1024), L = [new Cloud(512), new Cloud(512)]; body.in(0, .017 * s, 0).ball(.030 * s, .012 * s, .024 * s, 0, .0054, (x, y, z) => y > 0 && Math.sin(z * 9 + x * 2) > .15 ? m(dark) : m(col)); body.out();
   for (const q of [-1, 1]) { strand(body, [[q * .018 * s, .014 * s, .018 * s], [q * .034 * s, .017 * s, .032 * s], [q * .016 * s, .016 * s, .046 * s]], .0048 * s, claw); body.in(q * .018 * s, .017 * s, .046 * s).ball(.0088 * s, .007 * s, .011 * s, m(claw, claw.map(v => v * .8)), .0048); body.out(); body.push(q * .009 * s, .026 * s, .022 * s, 0, .4, .9, 1, 0, 0, .0030, .0036, 24, 20, 22, 0, K.BODY); for (let i = 0; i < 4; i++) { const a = .55 - i * .42, x = q * Math.cos(a), z = Math.sin(a), l = s * (i === 1 || i === 2 ? 1.1 : .92); strand(L[(i + (q > 0)) % 2], [[x * .024 * s, .015 * s, z * .018 * s], [x * .046 * l, .030 * l, z * .044 * l], [x * .070 * l, .001, z * .062 * l]], .0040 * s, i % 2 ? col : dark); } }
@@ -70,6 +99,9 @@ export function makeLife(kit, names) {
     okFloor(x, z, y0) { const y = height(x, z), l = pool(x, z); return l - y > .05 && normal(x, z, .04).y > .78 && Math.abs(y - y0) < .07; },
     step(c, to, v, dt, side) { const dx = to[0] - c.x, dz = to[1] - c.z, l = Math.hypot(dx, dz); if (l < v * dt + .004) { c.x = to[0]; c.z = to[1]; return true; } c.x += dx / l * v * dt; c.z += dz / l * v * dt; c.yaw = turn(c.yaw, Math.atan2(dx, dz) + (side || 0), damp(12, dt)); return false; }
   };
+  /* 手指当探头用：蹲在 pid 那儿，手指指到哪里，旁边就写出那一点的读数。read(x, z, c, E) 返回要写的字，没有就不写；tap(E) 是点了一下；off() 是手指拿开了 */
+  L.probe = (pid, read, tap) => L.add('probe', pid, ...XZ(by[pid].u, by[pid].v), .3, { weak: 1, name: '', read, tap, hidden: true });
+  U.probe = (c, E) => { const on = E.pt.on && E.me.focus?.id === c.pid; c.hidden = !on; if (!on) c.off?.(); c.name = on ? c.read(E.pt.x, E.pt.z, c, E) || '' : ''; }; POKE.probe = (c, E) => c.tap?.(E, c);
   const { step, sit, okFloor } = L; let stir = 0;
   // 好几块地都用得上的行为
   L.flee = (c, E) => { let best = null, bd = -1; for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = .3 + Math.random() * .6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (!okFloor(x, z, c.y)) continue; const d = Math.hypot(x - E.pt.x, z - E.pt.z) - Math.random() * .3; if (d > bd) { bd = d; best = [x, z]; } } if (!best) return; c.to = best; c.fast = 1; c.gone = 1; E.rip(c.x, c.z, .6); E.blip(300, .07, 900); };

@@ -2,13 +2,12 @@
 import * as THREE from 'three';
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, rockTop, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { YAW } from '../props.js';
 import { cellAt } from '../zones/columns.js';
 import { TOWER, MAST, MAST_H, SONG, HOLE, ROCK, beam, flash, rim } from '../zones/light.js';
 import { V, G, UP, damp, turn, m, any, strand, bird } from './kit.js';
 
-const C = V0 + ZW * 3.5;
+const C = 14;
 export const notes = [
   ['fresnel', '灯塔的透镜', '夜里抬头看塔顶，它闪一下，你点一下，再闪再点', '一下，数到五，又一下。转的是透镜，灯自己一直亮着。', '几百块玻璃棱镜把一盏灯的光收成几束，转起来，海上看着就是一闪一闪。水手靠闪的节奏认灯塔：雷耶斯角五秒一闪，鸽子角十秒一闪。白天要拉上帘子，不然太阳反过来穿过透镜，能把灯头烤化。'],
   ['murre', '海鸦的蛋', '崖边的石柱顶上，轻轻推一下那枚尖尖的蛋', '它晃了两下，原地站住了，没滚下去。', '它们不搭窝，蛋直接下在光石头上，每枚的花纹都不一样，爸妈靠这个认。从前都说尖头是为了滚起来绕圈，2018 年有人把蛋放在斜坡上试，答案更简单：尖的蛋站得更稳。'],

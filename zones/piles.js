@@ -1,13 +1,12 @@
 // 桥桩下：栈桥外面塌掉的那一截，只剩两排桩子。桩子中间沉着一辆旧车，车灯没灭。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, height, mix, rockAt, SOLID } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { pebbles } from '../growth.js';
 import { at, piling, car, lantern } from '../props.js';
 import { floor, sand, grain as ripples, reefy, turf, snow } from './sea.js';
 import { PV } from './pier.js';
 
-const C = V0 + ZW * 4.5; // 这块地正中间的 v
+const C = 28; // 这块地正中间的 v
 const spots = [
   { id: 'post', name: '长满东西的桩子', u: 10.6, v: PV + .72, ru: .4, rv: .6, rim: -.90, h: 1.45, el: .46, stand: [11.2, PV + 2.0] },
   { id: 'bottle', name: '车边的酒瓶', u: 14.3, v: C - 2.3, ru: .6, rv: .85, rim: -1.36, h: 1.45, el: .72, stand: [14.7, C - 1.0] },

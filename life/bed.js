@@ -1,12 +1,11 @@
 // 海草床的动物，和那座还通着电的电话亭。灰鲸只在潮水涨高的时候来。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, UV, height, profile, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { BOOTH } from '../zones/bed.js';
 import { G, damp, turn, any, dist, strand } from './kit.js';
 import { at, loft, fin, fish, school } from './swim.js';
 
-const C = V0 + ZW * .5;
+const C = -28;
 export const notes = [
   ['hare', '加州海兔', '海草床，碰一下趴在草边上那团褐色的大家伙', '它喷出一团紫色的墨，在水里慢慢化开。', '颜色是从它吃的红藻里来的。它全身只有两万来个神经细胞，坎德尔就用它弄清了记忆是怎么存下来的，2000 年拿了诺贝尔奖。'],
   ['scallop', '扇贝', '海草床，碰一下张着嘴的扇贝', '它啪嗒啪嗒拍着两片壳游走了，像一副假牙。', '壳边那圈蓝点全是眼睛。2017 年有人看清了欧洲大扇贝的：最多两百只，每只底下铺着一面凹镜，用方方的小晶体拼成，和天文望远镜一个道理。'],

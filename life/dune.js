@@ -1,11 +1,10 @@
 // 沙丘上的动物，和会流的沙坡。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { ridge, PITS, NEST } from '../zones/dune.js';
 import { V, G, damp, turn, m, any, dist, strand, bird } from './kit.js';
 
-const C = V0 + ZW * 1.5, SAND = [206, 184, 144];
+const C = -14, SAND = [206, 184, 144];
 export const notes = [
   ['plover', '雪鸻', '沙丘上走走，看见一只小鸟拖着翅膀，就跟过去', '它拖着一边翅膀扑腾，把你引出好几米，忽然好端端地飞走了。', '翅膀没断，是演的。蛋就在你刚才站的地方附近：沙上一个浅坑，常常是三枚。孵出来第六天前后，雌鸟就走了，另找一个再生一窝，小鸟归爸爸带。'],
   ['verbena', '沙马鞭草', '贴着沙长的那一片，用手指把叶子上的沙搓掉', '手指上又黏又涩：叶子上全是黏黏的细毛，粘了一层沙。', '沙是它的盔甲。有人把一部分叶子上的沙擦掉，那些叶子被啃得多了一倍。换成绿色的沙也一样管用，所以不是为了藏起来，是为了硌牙。'],

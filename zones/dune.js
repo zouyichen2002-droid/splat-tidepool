@@ -1,12 +1,11 @@
 // 沙丘：风把沙滩上的沙吹到这里堆起来。迎风的一面缓，背风的一面陡，中间是一道刀口似的沙脊。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, UV, height, mix, lerp, SOLID } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { at, YAW, digits, sheet, wrack } from '../props.js';
 import { bush, mat, flower, turf, fence } from '../land.js';
 
-const C = V0 + ZW * 1.5; // 这块地正中间的 v
+const C = -14; // 这块地正中间的 v
 /* ---------- 地形：风从左边来，沿着岸往右吹 ---------- */
 // 大沙丘的脊：u 处的脊在哪、有多高。脊的右边是滑落面，沙子能站住的最陡的坡
 export const ridge = u => -2.9 + 4.9 * sm(-20.5, -12.6, u) + .42 * Math.sin(u * .75 + 1), top = u => lerp(4.0, 1.5, sm(-18.6, -12.2, u)) + .12 * Math.sin(u * 1.3), STEEP = .66;

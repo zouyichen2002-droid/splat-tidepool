@@ -1,14 +1,13 @@
 // 灯塔崖：石拱湾背后那道石柱崖的顶上。一座矮墩墩的灯塔，草坡一直铺到崖边，崖沿的石柱头上挤满了海鸟。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, height, mix, SOLID, rockAt } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { at, YAW, lantern, digits, sheet } from '../props.js';
 import { bush, flower, turf, fence } from '../land.js';
 import { cellAt } from './columns.js';
 import arch, { topOf } from './arch.js';
 
-const C = V0 + ZW * 3.5; // 这块地正中间的 v
+const C = 14; // 这块地正中间的 v
 export const TOWER = { u: -14.4, v: C + 1.3, H: 2.42 }; // 灯塔；H 是透镜离塔脚多高
 const rim = (u, v) => topOf(cellAt(u, v)); // 崖沿的石柱是石拱湾那块地画的，海鸟直接站在柱子顶上
 const spots = [

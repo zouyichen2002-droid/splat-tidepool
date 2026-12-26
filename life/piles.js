@@ -1,7 +1,6 @@
 // 桥桩下的动物：绕着桩子转的海鲫、会滋水的海鞘、夜里哼歌的蟾鱼、住在酒瓶里的章鱼。旧车的驾驶座上也有一位。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, profile, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { CAR, POSTS, SLAB } from '../zones/piles.js';
 import { PV } from '../zones/pier.js';
 import { YAW } from '../props.js';
@@ -9,7 +8,7 @@ import { V, G, damp, m, any, dist, snail } from './kit.js';
 import { common } from './common.js';
 import { at, loft, fin, fish, school, spine, paint, dots, glow } from './swim.js';
 
-const C = V0 + ZW * 4.5;
+const C = 28;
 export const notes = [
   ['shiner', '海鲫', '桥桩下，游进那群银色的小鱼里，或者伸手划一下', '哗地散开，绕过你，又在你身后合上了。', '它不下卵，直接生小鱼，一窝十来条。有人给二十七窝小鱼做过亲子鉴定：一窝平均有四五个爸爸，最多的一窝有八个。'],
   ['squirt', '海鞘', '长满东西的桩子，捏一下桩子上那些软软的小瓶子', '滋——两股水从上面的小口里喷出来，它缩成了一团。', '它小时候像只蝌蚪，会游，背上有一根脊索，算起来是我们的远亲。找到落脚的地方就一头粘上去，尾巴收掉，一百七十七个神经细胞大半拆了重装，改成一副只管坐着喝水的身子。'],

@@ -1,12 +1,11 @@
 // 沙底：沉船滩外面的浅海。一大片沙，一只大铁锚，一只半埋的货柜，还有从船上掉下来的棋盘。
 import { K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, mix, rockAt, SOLID } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { pebbles } from '../growth.js';
 import { sheet, at, YAW, digits, lantern } from '../props.js';
 import { floor, sand, grain as ripples, reefy, turf, snow } from './sea.js';
 
-const C = V0 + ZW * 1.5; // 这块地正中间的 v
+const C = -14; // 这块地正中间的 v
 const spots = [
   { id: 'board', name: '掉进海里的棋盘', u: 10.0, v: C + 2.2, ru: .8, rv: 1.1, rim: -1.34, h: 2.1, el: .92, stand: [8.8, C + 1.7] },
   { id: 'pens', name: '海笔', u: 13.6, v: C + 3.6, ru: .8, rv: 1.2, rim: -1.24, h: 2.2, el: .66, stand: [12.4, C + 3.2] },

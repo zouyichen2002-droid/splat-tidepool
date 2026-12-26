@@ -1,11 +1,10 @@
 // 海带林：退潮礁外面的浅海。一根根海带从石头上直奔水面，多出来的铺在水面上，像树冠。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, mix, sandstone, rockAt } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { scatter, pebbles } from '../growth.js';
 import { floor, sand, grain as ripples, reefy, giant, turf, snow } from './sea.js';
 
-const C = V0 + ZW * 2.5; // 这块地正中间的 v
+const C = 0; // 这块地正中间的 v
 const spots = [
   { id: 'hold', name: '海带根', u: 9.9, v: C - 2.6, ru: .62, rv: .85, rim: -.92, h: 1.5, el: .62, stand: [8.7, C - 2.9] },
   { id: 'sun', name: '石头台上的大海星', u: 13.0, v: C + 2.9, ru: .85, rv: 1.15, rim: -.84, h: 2.0, el: .76, stand: [11.8, C + 2.4] },

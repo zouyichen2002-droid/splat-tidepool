@@ -1,11 +1,10 @@
 // 海草湾里的动物。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, pool, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { common } from './common.js';
 import { V, G, damp, turn, m, any, dist, strand, bird } from './kit.js';
 
-const C = V0 + ZW * .5;
+const C = -28;
 export const notes = [
   ['eelgrass', '海草', '海草丛，拨开草叶摸到底', '底下是一条横着爬的茎，一丛丛的草都从它身上长出来。', '它不是海藻，是会开花的草。2024 年，德国基尔的海洋研究所给波罗的海的一片海草算出了年龄：一颗种子长成的一大片，靠克隆活了 1402 年。'],
   ['pipe', '海龙', '海草丛，找那根长着眼睛的「草」，碰一下', '草往哪边晃，它就往哪边晃。一碰，它滑进了旁边的草缝。', '它是海马的亲戚。孩子由爸爸带：卵放在雄鱼肚子上的育儿袋里，由他一路带着。'],

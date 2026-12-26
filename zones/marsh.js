@@ -1,13 +1,12 @@
 // 盐沼：潮水一天进来两回的草滩。一条弯弯曲曲的潮沟从左边的海里伸进来，退潮就只剩泥。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, height, mix, lerp, SOLID, deck } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { at, YAW, dinghy, lantern, screen, wrack } from '../props.js';
 import { bush, turf, boardwalk, fence } from '../land.js';
 import { basin } from './beach.js';
 
-const C = V0 + ZW * .5; // 这块地正中间的 v
+const C = -28; // 这块地正中间的 v
 export const PLAIN = .40; // 草滩的高度：平常露着，只有最高的几次潮水漫得上来
 // 潮沟的中线（b 是离正中多远）、半宽和沟底。左边通着海，越往右越窄越浅
 export const mid = b => -11.2 + 1.35 * Math.sin(b * .66 + .5) + .28 * Math.sin(b * 1.9 + 1), half = b => lerp(1.30, .40, sm(-7, 4.6, b)), bottom = b => lerp(-.72, .10, sm(-7.4, 4.6, b) * .75 + .25 * sm(-3, 4.8, b));

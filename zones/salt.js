@@ -2,12 +2,11 @@
 // 右下角那一格的堤已经挖开了，潮水又回来了，盐沼的草也跟着回来了。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, height, mix, lerp, SOLID, deck, rockAt } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { at, YAW, lantern, digits, sheet } from '../props.js';
 import { bush, turf } from '../land.js';
 
-const C = V0 + ZW * 4.5; // 这块地正中间的 v
+const C = 28; // 这块地正中间的 v
 export const TOP = 1.06, RAIL = .6; // 堤顶多高；铁轨铺在哪道堤上
 /* ---------- 一格一格的池子：u 的两头、b 的两头（b 是离正中多远）、池底、水面、水的颜色和浓度 ---------- */
 export const PAN = {

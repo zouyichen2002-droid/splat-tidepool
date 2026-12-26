@@ -1,11 +1,10 @@
 // 沉船滩：干净的沙，一道存着水的沙沟，一条搁浅的旧木船。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, profile, height, mix, rockAt, sandstone, bands, SOLID, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { sheet, digits, lantern, wrack, at, YAW } from '../props.js';
 
-const C = V0 + ZW * 1.5; // 这块地正中间的 v
+const C = -14; // 这块地正中间的 v
 /* ---------- 沙滩的起伏 ---------- */
 const prof = profile([[-8.4, 1.6], [-7.0, 1.36], [-5.9, 1.24], [-5.0, 1.10], [-3.9, .93], [-3.0, .83], [-2.2, .67], [-1.2, .41], [-.2, .20], [.8, .05], [1.6, .02], [2.5, -.03], [3.3, -.28], [4.3, -.68], [5.5, -1.12], [7, -1.7]]);
 // 浪边跟着潮水走：找到水刚好没过沙子的地方

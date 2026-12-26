@@ -1,14 +1,13 @@
 // 沙底的动物：会变花纹的比目鱼、绕圈的豹纹鲨、挖坑的鹰鳐、缩进沙里的海笔。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, UV, height, profile, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { BOARD, PITS } from '../zones/flat.js';
 import { YAW } from '../props.js';
 import { G, damp, turn, m, any, strand } from './kit.js';
 import { common } from './common.js';
 import { at, loft, fin, fish, school, loop, paint, dots, glow } from './swim.js';
 
-const C = V0 + ZW * 1.5;
+const C = -14;
 export const notes = [
   ['flounder', '比目鱼', '沙底，从外边碰那条比目鱼，把它赶到棋盘上，等几秒', '它落在棋盘上，身上慢慢浮出一块块黑白格子。', '1996 年有人在实验室里真这么干过：一种热带的比目鱼，两到八秒就能换好一身花纹。加州牙鲆刚孵出来时眼睛一边一只，长到二十多天，有一只会慢慢搬到另一边去。'],
   ['leopard', '豹纹鲨', '沙底，停下来别动，等那条豹纹鲨绕过来', '它贴着沙子从你身边游过去，看了你一眼，又慢慢绕开了。', '圣迭戈的拉霍亚，夏天的浅水里挤满了它们，数过的一百四十条里有九成七是母的。有人把一些运到九公里外放掉：鼻子通的，差不多笔直往岸边游；鼻子塞住的，绕来绕去。'],

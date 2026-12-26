@@ -1,13 +1,13 @@
 // 暗礁：石拱湾的六角石柱一直伸到水下，像沉下去的半座城。缝里、洞里都住着东西。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, height, mix, near, blend, rockAt, SOLID, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { scatter, pebbles } from '../growth.js';
 import { at, YAW, screen } from '../props.js';
 import { cellAt, hash, poly, pillars } from './columns.js';
 import { floor, sand, grain as ripples, reefy, turf, snow } from './sea.js';
+import { V0, ZW } from '../grid.js';
 
-const C = V0 + ZW * 3.5; // 这块地正中间的 v
+const C = 14; // 这块地正中间的 v
 const spots = [
   { id: 'den', name: '石缝里的洞', u: 10.75, v: C - 2.9, ru: .7, rv: 1.0, rim: -1.18, h: 1.6, el: .50, stand: [11.6, C - 1.5] },
   { id: 'wall', name: '开满花的石壁', u: 13.15, v: C + 2.6, ru: .5, rv: 1.15, rim: -.98, h: 1.7, el: .48, stand: [13.9, C + 4.1] },
@@ -29,7 +29,7 @@ export function wallAt(v, y, u0 = 14.6) { let p = cellAt(u0, v); for (let u = u0
 const top = c => shape(c).t, raw = (x, z, u, v) => { const c = cellAt(u, v), s = shape(c); return s.h < .10 ? floor(x, z, -1.42) + s.t - floor(c.x, c.z, -1.42) : s.t; };
 const basalt = (x, y, z) => mix([84, 86, 94], [114, 106, 100], sm(.35, .68, fbm(x * 1.1, y * 1.1, z * 1.1)));
 const stone = (x, y, z, ny) => reefy(basalt(x, y, z), x, y, z, ny, .95);
-const whole = (u, v) => { const [X, Z] = XZ(u, v), [k, t] = blend(X, Z, v); return k === 3 && !t; };
+const whole = (u, v) => { const [X, Z] = XZ(u, v), [k, t] = blend(X, Z, v); return !t && V0 + ZW * (k + .5) === C; };
 const { own, draw } = pillars({ top, hang: c => shape(c).hang, tint: stone, low: -9, mine: c => c.u > 7.4 && c.u < 19 && shape(c).h >= .10 && poly(c).every(p => whole(p[0], p[1])), fat: 1.20, step: c => near(c.x, c.z, 1.3) ? .026 : .037, wall: c => near(c.x, c.z, 1.3) ? .025 : .036 });
 const tint = (x, y, z, ny, lv, u, v) => { const s = mix(sand(x, y, z, u, [188, 176, 146], [150, 138, 112]), [98, 92, 82], sm(.45, .62, fbm(x * .8 + 9, 1, z * .8)) * .5); return ny > .8 && y < -1.2 ? s : mix(s, stone(x, y, z, ny), sm(-1.42, -1.34, y - floor(x, z, 0))); };
 const grain = (o, x, z, u, v, y) => { if (y < -1.25) return ripples(o, x, z, u); o.bx = (noise(x * 13, 3, z * 13) - .5) * .36; o.bz = (noise(x * 13 + 40, 3, z * 13) - .5) * .36; o.su = o.sv = 1.2; o.along = 0; };

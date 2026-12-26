@@ -2,13 +2,12 @@
 import * as THREE from 'three';
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, pool, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { limb, bush } from '../land.js';
 import { POST, LOG } from '../zones/grove.js';
 import { V, G, UP, damp, turn, m, any, dist, strand, bird } from './kit.js';
 import { loft } from './swim.js';
 
-const C = V0 + ZW * 2.5;
+const C = 0;
 export const notes = [
   ['monarch', '帝王蝶', '挂满枯叶的树枝，午后抬头碰一下那串叶子', '看着是一串枯叶，晒到太阳，哗地全张开，橙红的一片飞了起来。', '低于十三度左右它们飞不动，只能挂着。1997 年有人在加州海边数到一百二十多万只，2020 年只剩一千九百零一只，2025 年冬天是一万两千只。'],
   ['banana', '香蕉蛞蝓', '倒下的老树上，碰一下那条黄的', '触角一根根缩回去，手指上留下一层怎么也搓不掉的黏液。', '舔它一口，舌头会发麻。这层黏液还能吸进比自己重许多倍的水，让它在林子里不会干掉。加州大学圣克鲁兹分校的学生投票，选它当了学校的吉祥物。'],

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { splatMaterial, waterMaterial, toMesh, toTiles, setupGL, GL, Cloud, K } from './splat.js';
+import { splatMaterial, waterMaterial, steamMaterial, steam, toMesh, toTiles, setupGL, GL, Cloud, K } from './splat.js';
 import { NU, NV, NR } from './grid.js';
-import { ZONES, GRID, SPOTS, SOLID, BACK, SHORE, buildZone, poolGeometry, height, pool, zoneAt, away, matAt, H, LEV, XZ, UV, LOW, HIGH } from './coast.js';
+import { ZONES, GRID, SPOTS, SOLID, BACK, SHORE, buildZone, poolGeometry, relevel, height, pool, zoneAt, away, matAt, H, LEV, XZ, UV, LOW, HIGH } from './coast.js';
 import { blocked as shut, foot, level, route, deckAt, SWIM } from './walk.js';
 import './zones/index.js';
 import { makeLife } from './life/kit.js';
@@ -32,7 +32,7 @@ const RT = { main: rt(4, 4, { depthTexture: depthT(4, 4) }), wet: rt(4, 4), b1: 
 const scr = document.createElement('canvas'); scr.width = 40; scr.height = 24; const sg = scr.getContext('2d'), scrT = new THREE.CanvasTexture(scr); scrT.flipY = false; scrT.generateMipmaps = false; scrT.minFilter = THREE.LinearFilter;
 const levT = new THREE.DataTexture(new Float32Array(NU * NV * 2).fill(-9), NU, NV, THREE.RGFormat, THREE.FloatType), RNG = 60;
 const U = Object.fromEntries(Object.entries({
-  uView: V(), uViewW: V(), uRight: V(), uUp: V(), uSun: V(), uSunC: V(), uSky: V(), uGnd: V(), uBg: V(), uDeep: V(), uHor: V(), uBend: V(), uOpen: 1, uWag: 0, uTime: 0, uPx: .03, uScale: 1, uIntro: 0, uDive: 0, uGobo: 1, uNight: 0, uSea: LOW, uChop: 1, uWet: .4, uK: .6, uCau: 1, uFat: 1, uGrow: 0, uEye: new THREE.Vector2(), uWho: new THREE.Vector4(), uRng: RNG,
+  uView: V(), uViewW: V(), uRight: V(), uUp: V(), uSun: V(), uSunC: V(), uSky: V(), uGnd: V(), uBg: V(), uDeep: V(), uHor: V(), uBend: V(), uOpen: 1, uWag: 0, uTime: 0, uPx: .03, uScale: 1, uIntro: 0, uDive: 0, uGobo: 1, uNight: 0, uSea: LOW, uChop: 1, uWet: .4, uK: .6, uCau: 1, uFat: 1, uGrow: 0, uPair: -1, uMi: 1, uEye: new THREE.Vector2(), uWho: new THREE.Vector4(), uRng: RNG,
   uPw: new Float32Array(4), uLp: Array.from({ length: 6 }, () => V()), uLc: Array.from({ length: 6 }, () => V()), uLr: [1, 1, 1, 1, 1, 2.3], uSM: new THREE.Matrix4(), uSD: new THREE.Matrix4(),
   uShS: RT.shS.depthTexture, uShD: RT.shD.depthTexture, uScr: scrT, uLev: levT, uCol: RT.main.texture, uDep: RT.main.depthTexture, uMode: 0, uPix: new THREE.Vector2(), uRes: new THREE.Vector2(), uRip: Array.from({ length: 10 }, () => new THREE.Vector4()), uInk: new THREE.Vector4()
 }).map(([k, value]) => [k, { value }]));
@@ -101,16 +101,17 @@ const cull = on => {
     for (const m of z.tiles) { const { box, cone } = m.userData; m.visible = all || (!(cone && !seen(...cone, U.uView.value) && !seen(...cone, U.uViewW.value)) && inside(box, e)); }
   }
 };
-let shDirty = 1, ema = .016, ground = []; const shAt = V(99, 0, 99);
+let shDirty = 1, shT = 0, ema = .016, ground = []; const shAt = V(99, 0, 99);
 // 慢机器：岩石少画近三成，每片放大一点补上（同一块里的片是打乱的，截断就是均匀变稀）
 const thin = m => { const g = m.geometry, n = g.attributes.aPos.count; g.instanceCount = U.uFat.value > 1 ? n * .72 | 0 : n; };
 function lite(v) { U.uFat.value = v ? 1.28 : 1; ground.forEach(thin); }
 function draw() {
-  setCam(); const F = focus ? U.uPl : pl.pos, [eu, ev] = eye(), dive = U.uDive.value; for (const z of ZONES) if (z.group) { z.group.visible = z.mat.uniforms.uGrow.value > 0 && away(z, eu, ev) < 13; if (z.water) z.water.visible = z.group.visible && dive < .99; } // 正在铺的那一块，水面最后才有
-  scene.updateMatrixWorld(); // 只算这一次，后面几遍画的时候不再重算
+  setCam(); const F = focus ? U.uPl : pl.pos, [eu, ev] = eye(), dive = U.uDive.value; for (const z of ZONES) if (z.group) { z.group.visible = z.mat.uniforms.uGrow.value > 0 && away(z, eu, ev) < 13; const on = z.group.visible && dive < .99; if (z.water) { z.water.visible = on; if (z.steam) z.steam.visible = on; } } // 正在铺的那一块，水面最后才有
+  for (const o of scene.children) if (o.visible && !o.still) o.updateMatrixWorld(); // 只算这一次，后面几遍画的时候不再重算。看不见的不算，铺好的地从来不动，也不算
   scene.overrideMaterial = shMat; R.setClearColor(0xffffff, 1);
-  const e = U.uEye.value; if (Math.hypot(e.x - shAt.x, e.y - shAt.z) > 1.3) shDirty = 1;
-  if (shDirty) { cull(false); shAt.set(e.x, clamp(height(e.x, e.y), .2, 3.6), e.y); lightCam(lcS, shAt, U.uSM.value, SH / 1024); const hid = ZONES.filter(z => z.group?.visible && z.mat.uniforms.uGrow.value < .45); for (const z of hid) z.group.visible = false; R.setRenderTarget(RT.shS); R.clear(); R.render(scene, lcS); for (const z of hid) z.group.visible = true; shDirty = 0; }
+  const e = U.uEye.value; if (Math.hypot(e.x - shAt.x, e.y - shAt.z) > 1.3) shDirty = 1; else if (!shDirty && shT && T - shT > 1) shDirty = 2; // 停下来一秒后补画一次：万一刚才那次没画好，不会一直留着
+  if (shDirty) { cull(false); shAt.set(e.x, clamp(height(e.x, e.y), .2, 3.6), e.y); lightCam(lcS, shAt, U.uSM.value, SH / 1024); const hid = ZONES.filter(z => z.group?.visible && z.mat.uniforms.uGrow.value < .45); for (const z of hid) z.group.visible = false; R.setRenderTarget(RT.shS); R.clear(); R.render(scene, lcS); for (const z of hid) z.group.visible = true; shT = shDirty === 1 ? T : 0; shDirty = 0; }
+  { const s = focus ? clamp(focus.h * C.fz * 1.15, .55, 1.9) : 1.9; if (Math.abs(lcD.right - s) > .01) { lcD.left = lcD.bottom = -s; lcD.right = lcD.top = s; lcD.updateProjectionMatrix(); } U.uMi.value = s / 1.9; }
   lightCam(lcD, V(F.x, F.y + (focus ? 0 : .7 * (1 - pl.dv)), F.z), U.uSD.value); R.setRenderTarget(RT.shD); R.clear(); R.render(scene, lcD); scene.overrideMaterial = null; cull(true);
   R.setClearColor(0, 0); R.setRenderTarget(RT.main); R.clear(); R.render(scene, cam);
   R.setRenderTarget(RT.wet); R.clear(); blit(dive > 0 ? UW : CP, RT.wet); R.render(water, cam);
@@ -144,7 +145,7 @@ function note(k) {
 let cardT = 0; const count = () => { $('nb').textContent = `手记 ${got.size} / ${NOTES.length}`; };
 function book() {
   const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; };
-  $('list').replaceChildren(...ZONES.flatMap(z => { const L = NOTES.filter(n => n.zone === z), h = el('li', '', 'place'); h.append(el('h3', z.name), el('span', `${L.filter(n => got.has(n.k)).length} / ${L.length}`)); return [h, ...L.map(n => { const has = got.has(n.k), li = el('li', '', has ? 'has' : ''); li.append(el('h3', has ? n.name : '还没见到'), el('p', has ? n.a + n.s : n.how)); return li; })]; }));
+  $('list').replaceChildren(...[1, 2, 0].flatMap(r => GRID[r]).filter(Boolean).flatMap(z => { const L = NOTES.filter(n => n.zone === z), h = el('li', '', 'place'); h.append(el('h3', z.name), el('span', `${L.filter(n => got.has(n.k)).length} / ${L.length}`)); return [h, ...L.map(n => { const has = got.has(n.k), li = el('li', '', has ? 'has' : ''); li.append(el('h3', has ? n.name : '还没见到'), el('p', has ? n.a + n.s : n.how)); return li; })]; }));
 }
 
 /* ---------- 潮汐 ---------- */
@@ -178,18 +179,19 @@ const rip = (x, z, a) => { U.uRip.value[ripI++ % 10].set(x, z, U.uTime.value, a)
 const ray = (cx, cy) => cam.position.clone().addScaledVector(U.uRight.value, (cx / innerWidth * 2 - 1) * cam.right).addScaledVector(U.uUp.value, (1 - cy / innerHeight * 2) * cam.top);
 const onPlane = (cx, cy, y) => { const o = ray(cx, cy), D = U.uView.value, k = (o.y - y) / D.y; return [o.x - D.x * k, o.z - D.z * k]; };
 const me = { x: 0, z: 0, u: 0, v: 0, still: 0, focus: null }, touchable = { on: false, x: 0, z: 0, v: 0 }; // 站着的时候手指不算碰到东西
-const E = { pt: touchable, me, rip, note, see: k => got.has(k) || note(k), say, blip, lvl, foot, splash: (v, f, t) => splash(v, f, t), now: () => T, rising: 0, ink(x, z) { U.uInk.value.set(x, z, .16, 1); }, puff: (...a) => puff(...a), beat(v) { wave[wi % 38] = Math.max(wave[wi % 38], v); } };
+const E = { pt: touchable, me, rip, note, see: k => got.has(k) || note(k), say, blip, lvl, foot, splash: (v, f, t) => splash(v, f, t), now: () => T, rising: 0, ink(x, z) { U.uInk.value.set(x, z, .16, 1); }, puff: (...a) => puff(...a), beat(v) { wave[wi % 38] = Math.max(wave[wi % 38], v); },
+  refill(z) { relevel(z); levels(z); z.water.geometry.dispose(); z.water.geometry = poolGeometry(z); } }; // 这块地的水面高低变了
 // 生物在屏幕上的位置：水下的要按折射抬高
 const scr2 = c => { const l = lvl(c.x, c.z), y = c.y + (c.h || .02), yy = y < l ? l - (l - y) * U.uK.value : y, d = V(c.x, yy, c.z).sub(cam.position); return [d.dot(U.uRight.value), d.dot(U.uUp.value)]; };
-// 蹲下时能碰到池子里的；站着时只能指远处的大家伙（鸟、海豹）
-function pickAt(cx, cy) { const o = ray(cx, cy).sub(cam.position), a = o.dot(U.uRight.value), b = o.dot(U.uUp.value); let best = null, bd = 1; for (const c of life.all) { if (c.hidden || !c.root.visible || (pl.dv > .5 && c.y > sea() + .1) || (focus ? c.pid !== focus.id && !c.any : !c.far)) continue; const [x, y] = scr2(c), d = Math.hypot(x - a, y - b) / (c.r * .9 + .018); if (d < bd) { bd = d; best = c; } } return best; }
+// 蹲下时能碰到池子里的；站着时只能指远处的大家伙（鸟、海豹）。weak 是手指探头，指着哪儿都算，但让别的动物先
+function pickAt(cx, cy) { const o = ray(cx, cy).sub(cam.position), a = o.dot(U.uRight.value), b = o.dot(U.uUp.value); let best = null, bd = 1; for (const c of life.all) { if (c.hidden || !c.root.visible || (pl.dv > .5 && c.y > sea() + .1) || (focus ? c.pid !== focus.id && !c.any : !c.far)) continue; const [x, y] = scr2(c), d = c.weak ? .999 : Math.hypot(x - a, y - b) / (c.r * .9 + .018); if (d < bd) { bd = d; best = c; } } return best; }
 function finger(dt) {
   if (!pt.on) { pt.v = 0; return; }
   if (focus) {
     const L = pl.swim ? focus.rim : Math.max(pool(...XZ(focus.u, focus.v)), sea(), focus.dep ? -9 : focus.rim - .12), [x, z] = onPlane(pt.sx, pt.sy, L); pt.y = L; pt.v = lerp(pt.v, Math.hypot(x - pt.x, z - pt.z) / Math.max(dt, .004), .35); pt.x = x; pt.z = z;
     if (Math.hypot(x - pt.rx, z - pt.rz) > .16 && lvl(x, z) > height(x, z) + .01) { pt.rx = x; pt.rz = z; pl.swim ? stirred(x, L, z, 2) : rip(x, z, .32); }
   }
-  const c = pickAt(pt.sx, pt.sy); if (c !== pt.near) { pt.near = c; canvas.style.cursor = c ? 'pointer' : ''; } $('tip').hidden = !c; if (c) { $('tip').textContent = c.name; $('tip').style.transform = `translate(${clamp(pt.sx + 16, 0, innerWidth - 150)}px,${Math.max(8, pt.sy - 40)}px)`; }
+  const c = pickAt(pt.sx, pt.sy); if (c !== pt.near) { pt.near = c; canvas.style.cursor = c ? 'pointer' : ''; } $('tip').hidden = !c?.name; if (c) { $('tip').textContent = c.name; $('tip').style.transform = `translate(${clamp(pt.sx + 16, 0, innerWidth - 150)}px,${Math.max(8, pt.sy - 40)}px)`; }
 }
 function touch(cx, cy) { pt.on = true; pt.sx = cx; pt.sy = cy; finger(.016); const c = pickAt(cx, cy); if (pl.swim) stirred(pt.x, pt.y, pt.z, 3); else if (lvl(pt.x, pt.z) > height(pt.x, pt.z)) { rip(pt.x, pt.z, 1); splash(.18, 1400, .12); } if (c) life.poke(c, E); }
 
@@ -262,7 +264,7 @@ function levels(z) {
 }
 const dist = z => Math.max(z.u0 - me.u, me.u - z.u1, 0) * .7 + Math.max(z.v0 - me.v, me.v - z.v1, 0) + .02 * Math.abs(z.c - me.v); // 先铺近的。海里那一排露在画面底边，算近一点
 function* raise(z) {
-  const w = yield* buildZone(z); z.mat = splatMaterial({ ...U, uGrow: { value: 0 } }); z.group = new THREE.Group(); z.group.matrixAutoUpdate = false; z.group.visible = false; z.tiles = []; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  const w = yield* buildZone(z); z.mat = splatMaterial({ ...U, uGrow: { value: 0 }, uPair: { value: z.pair } }); z.group = new THREE.Group(); z.group.still = true; z.group.visible = false; z.tiles = []; if (z.steam = steam([w.hard, w.veg], steamMaterial({ ...U, uGrow: z.mat.uniforms.uGrow }))) { z.steam.visible = false; water.add(z.steam); } const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   yield '动物们各就各位'; for (const k of ['ground', 'hard', 'veg']) { total += w[k].n; for (const m of toTiles(w[k], z.mat, 0, k === 'ground')) { if (m) { if (k === 'ground') { ground.push(m); thin(m); } const b = m.userData.box; if (b) { z.tiles.push(m); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b[i] - b[i + 3]); hi[i] = Math.max(hi[i], b[i] + b[i + 3]); } } upload(m); z.group.add(m); } yield; } w[k] = null; } z.box = [...lo.map((v, i) => (v + hi[i]) / 2), ...lo.map((v, i) => (hi[i] - v) / 2), lo[1]];
   z.water = new THREE.Mesh(poolGeometry(z), poolMat); z.water.visible = false; water.add(z.water); yield; yield* life.populate(z); scene.add(z.group);
   yield; levels(z);
@@ -273,7 +275,7 @@ function grow(dt, eu, ev) { for (const z of ZONES) { if (!z.ready) continue; con
 /* ---------- 去哪儿 ---------- */
 let swift = 0, titleT = 0;
 const openMap = v => { $('map').hidden = !v; $('wb').setAttribute('aria-expanded', v); };
-function strip() { $('wn').textContent = here?.name || '去哪儿'; $('map').replaceChildren(...GRID.map((L, i) => { const r = document.createElement('div'), s = document.createElement('span'); s.textContent = ['岸后', '岸上', '水下'][i]; r.append(s, ...L.filter(Boolean).map(z => { const b = document.createElement('button'); b.textContent = z.name; if (!z.ready) b.dataset.wait = 1; b.setAttribute('aria-current', z === here); b.onclick = () => { audio(); openMap(false); visit(z); b.blur(); }; return b; })); return r; })); $('count').textContent = `${(total / 1e4).toFixed(0)} 万片泼溅`; }
+function strip() { $('wn').textContent = here?.name || '去哪儿'; $('map').style.setProperty('--n', GRID[0].length); $('map').replaceChildren(...GRID.map((L, i) => { const r = document.createElement('div'), s = document.createElement('span'); s.textContent = ['岸后', '岸上', '水下'][i]; r.append(s, ...L.filter(Boolean).map(z => { const b = document.createElement('button'); b.textContent = z.name; if (!z.ready) b.dataset.wait = 1; b.setAttribute('aria-current', z === here); b.onclick = () => { audio(); openMap(false); visit(z); b.blur(); }; return b; })); return r; })); $('count').textContent = `${(total / 1e4).toFixed(0)} 万片泼溅`; }
 function arriveAt(z) { if (z === here || !z.ready || (here && (Math.abs(me.v - z.c) > 6.5 || Math.min(Math.abs(me.u - SHORE), Math.abs(me.u - BACK)) < .5))) return; const first = !here; here = z; strip(); if (first) return; $('place').textContent = z.name; $('place').classList.add('on'); titleT = 3; }
 // 直接过去：眼前的片散开，在那边重新拼起来
 function travel(z, to = z.start) { if (!z.ready || z === here) return; if (focus) leave(); going = null; pl.to = null; swift = 1; put(...to); U.uIntro.value = 0; for (const q of ZONES) if (q.ready) { q.mat.uniforms.uGrow.value = 0; q.shown = false; } splash(.5, 500, 1); arriveAt(z); }
@@ -308,7 +310,7 @@ async function start(d = {}) {
   const it = raise(z0); let r, t0 = performance.now(), word = '退潮以后'; while (!(r = it.next()).done) { if (typeof r.value === 'string') word = r.value; if (performance.now() - t0 > 40 && !document.hidden) { $('load').textContent = word + '……'; await new Promise(f => setTimeout(f)); t0 = performance.now(); } } z0.ready = true; queue.push(...ZONES.filter(z => z !== z0));
   if (d.pos) { setMood(d.mood); got = new Set(d.got); put(...UV(d.pos[0], d.pos[2])); } else put(...(at && !blocked(...XZ(...at)) ? at : z0.id !== 'reef' ? z0.start : UV(pl.pos.x, pl.pos.z))); count(); book(); strip(); sim(.016, 0); draw(); document.body.classList.add('ready');
   const seaAt = () => { const k = 34 / 150, e = U.uEye.value; sm.position.set(Math.round(e.x / k) * k, 0, Math.round(e.y / k) * k); };
-  window.__G = { sim(fr, dt = 1 / 60) { for (let i = 0; i < fr; i++) sim(dt, T += dt); seaAt(); draw(); }, finish() { while (job || queue.length) work(1e3); }, work, pl, me, C, U, R, keys, tide, got, pt, NOTES, POOLS: SPOTS, ZONES, SOLID, setMood, autoTide, puff, eye, walkTo, enter, leave, tap, touch, travel, put, blocked, foot, height, pool, scr2, XZ, UV, get total() { return total; }, get life() { return life; }, get focus() { return focus; }, scene, water, set view(v) { view = v; }, set noCull(v) { noCull = v; },
+  window.__G = { sim(fr, dt = 1 / 60) { for (let i = 0; i < fr; i++) sim(dt, T += dt); seaAt(); draw(); }, finish() { while (job || queue.length) work(1e3); }, work, pl, me, C, U, R, keys, tide, got, pt, NOTES, POOLS: SPOTS, ZONES, SOLID, setMood, autoTide, puff, eye, walkTo, enter, leave, tap, touch, pickAt, travel, put, blocked, foot, height, pool, scr2, XZ, UV, get total() { return total; }, get life() { return life; }, get focus() { return focus; }, scene, water, set view(v) { view = v; }, set noCull(v) { noCull = v; },
     at(c) { const [a, b] = scr2(c); setCam(); return [(a / cam.right + 1) / 2 * innerWidth, (1 - b / cam.top) / 2 * innerHeight]; },
     // 测试用：直接蹲到一个地方跟前
     snap(p) { if (focus) leave(); put(...p.stand); going = p; arrive(); pl.cr = 1; }, look(u, v, h) { put(u, v); if (h) C.h = C.hT = h; },

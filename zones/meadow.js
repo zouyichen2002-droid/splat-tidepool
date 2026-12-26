@@ -1,12 +1,11 @@
 // 海草湾：一片浅水，水底长满海草，一排电线杆歪歪斜斜走进海里。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, profile, height, pool, mix, rockAt, sandstone, bands, SOLID, deck, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { at, YAW, pole, dinghy, screen, wrack } from '../props.js';
 import { sand, grain as ripples } from './beach.js';
 
-const C = V0 + ZW * .5; // 这块地正中间的 v
+const C = -28; // 这块地正中间的 v
 export const LAG = -.11; // 退潮以后水面停在这里
 const prof = profile([[-8.4, .50], [-7.0, .80], [-5.9, .98], [-5.0, .82], [-4.1, .56], [-3.3, .33], [-2.5, .15], [-1.8, -.03], [-1.0, -.33], [0, -.50], [1.2, -.54], [2.0, -.36], [2.7, -.06], [3.3, .08], [3.9, -.03], [4.6, -.5], [5.6, -1.1], [7, -1.7]]);
 const spots = [

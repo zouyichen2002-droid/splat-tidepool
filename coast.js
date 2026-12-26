@@ -15,12 +15,13 @@ export const profile = P => u => { if (u <= P[0][0]) return P[0][1]; for (let i 
 // 每块地：id name，raw(x,z,u,v) 高度，tint(x,y,z,ny,水位,u,v) 颜色，grain(o,x,z,u,v,y) 细纹，spots 能凑近看的地方，lights 固定的灯（最多两盏），build(g,h,w) 摆东西，dye(u,v) 池水的颜色和浓度，dry 是 1 就存不住水（沙地），是函数就问它这一处存不存得住；fill(u,v) 直接说这里的水面多高（盐池的水是人放进来的，不按石坎算）
 export const ZONES = [], GRID = [], SPOTS = [], SOLID = [], DECKS = [];
 // rows：[岸后面那排, 岸上那排, 浅海那排]，都是从左到右。岸以外的可以缺（null），缺的地方就是深水。
-// 编号先给岸和浅海，再给岸的后面：每块地的随机数跟着编号走，后来接的不会让先前的变样
-export function join(rows) {
-  GRID.push(...rows); for (const r of [1, 2, 0]) rows[r].forEach((z, c) => {
-    if (!z) return; Object.assign(z, { i: ZONES.length, row: r, col: c, sea: r === 2, u0: U0 + ZW * r, v0: V0 + ZW * c, ready: false, shown: false }); z.u1 = z.u0 + ZW; z.v1 = z.v0 + ZW; z.cu = z.u0 + ZW / 2; z.c = z.v0 + ZW / 2;
-    for (const s of z.spots) { s.zone = z; SPOTS.push(s); } z.lights.forEach((l, k) => { l.slot = (c + r) % 2 * 2 + k; }); ZONES.push(z);
-  });
+// made：做出来的先后（id）。每块地的随机数跟着这个编号走，新的写在最后，先前的就不会变样
+export function join(rows, made) {
+  GRID.push(...rows); const all = rows.flatMap((L, row) => L.map((z, col) => z && Object.assign(z, { row, col, sea: row === 2, u0: U0 + ZW * row, v0: V0 + ZW * col, ready: false, shown: false }))).filter(Boolean), at = z => { const i = made.indexOf(z.id); return i < 0 ? 999 : i; };
+  for (const z of all.sort((a, b) => at(a) - at(b))) {
+    z.i = ZONES.length; z.u1 = z.u0 + ZW; z.v1 = z.v0 + ZW; z.cu = z.u0 + ZW / 2; z.c = z.v0 + ZW / 2;
+    for (const s of z.spots) { s.zone = z; SPOTS.push(s); } z.pair = (z.col + z.row + 1) % 2; z.lights.forEach((l, k) => { l.slot = z.pair * 2 + k; }); ZONES.push(z);
+  }
 }
 export const zoneAt = (u, v) => { const c = clamp(Math.floor((v - V0) / ZW), 0, NZ - 1); return GRID[u > SHORE ? 2 : u < BACK ? 0 : 1][c] || GRID[1][c]; };
 // 离一块地有多远，站在里面就是 0
@@ -34,6 +35,8 @@ export function matAt(x, z, u, v) { if (v === undefined) [u, v] = UV(x, z); cons
 // 沙子挂不住陡坡：交界处坡一陡就露出旁边那块地的石头
 const steep = (x, z, u, v, ny) => { const k = matAt(x, z, u, v); if (ny > .84 || k.rock) return k; const [a, t] = blend(x, z, v), L = GRID[k.row]; return t <= 0 ? k : L[a]?.rock ? L[a] : L[a + 1]?.rock ? L[a + 1] : k; };
 export const rocky = (x, z) => !!matAt(x, z).rock;
+// 第五版以前，海岸到 v = ±35 就没有了。后来往两头接，那里留成两道通海的水沟：[在哪儿, 哪边是老地, 沟头在哪儿]。老的那一岸照原来的样子斜下去，新的那一岸从沟底慢慢升起来
+const GUTS = [[-35, 1, -14.5], [35, -1, -16.8]], GUT = -1.3;
 const smax = (a, b, k) => { const h = clamp(.5 + .5 * (a - b) / k); return b + (a - b) * h + k * h * (1 - h); };
 // 一排地在这里的高度，左右两块平滑接上
 const line = (r, x, z, u, v) => { const L = GRID[r], [k, t] = blend(x, z, v), f = c => L?.[c] ? L[c].raw(x, z, u, v) : -1.9, h = f(k); return t > 0 ? h + (f(k + 1) - h) * t : h; };
@@ -42,7 +45,9 @@ function raw(x, z) {
   else { const b = line(2, x, z, u, v) - 2.2 * sm(4.8, 3.2, u); h = u > SHORE + 2 ? b : smax(line(1, x, z, u, v), b, .16); } // 岸往下斜，碰到浅海的底就接着往外铺
   if (u < U0 + 1.2) h = lerp(h, Math.min(h, -2.7), sm(U0 + 1.1, U0 + .3, u)); // 最里面也斜下去，转过镜头看不到切口
   if (u > U1 - 3.4) h = lerp(h, Math.min(h, -2.8), sm(U1 - 2.8, U1 - .7, u + wob(x, z) * .35)); // 最外面往深处去。人游到 U1 - 2.6 为止，所以游得到的地方都只有两米上下
-  const e = Math.min(v - V0, V1 - v) + wob(x, z) * .5, k = sm(SHORE - 1, SHORE + 1, u); return e < 2.4 ? lerp(h, Math.min(h, -2.7), sm(lerp(2.4, 1.5, k), lerp(.5, .2, k), e)) : h; // 整条海岸的两头沉进海里
+  const w = wob(x, z) * .5, k = sm(SHORE - 1, SHORE + 1, u), sink = (h, e) => e < 2.4 ? lerp(h, Math.min(h, -2.7), sm(lerp(2.4, 1.5, k), lerp(.5, .2, k), e)) : h; // 一段海岸的尽头怎么沉进海里
+  if (k < 1) for (const [at, dir, head] of GUTS) { const e = (v - at) * dir + w; if (e < 2.4 && e > -3 && u > head - 1.5) { const g = e > 0 ? Math.max(sink(h, e), Math.min(h, GUT)) : Math.min(h, GUT + e * e * .75 - e * .35); h = lerp(h, g, sm(head - 1.2, head + 1, u + w) * (1 - k)); } }
+  return sink(h, Math.min(v - V0, V1 - v) + w); // 整条海岸的两头沉进海里
 }
 
 /* ---------- 高度和水位 ---------- */
@@ -53,9 +58,10 @@ export const pool = (x, z) => LEV[clamp(((x - z) * .70711 - V0) / CELL | 0, 0, N
 export function normal(x, z, e = .05) { return new THREE.Vector3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); }
 // 是不是在一个能蹲下来看的水坑里（m 倍大小以内）。铺地时每一片都要问，所以先按 4 米一格记下附近有哪些坑
 const NEAR = new Map();
+// 返回那个坑（没有就是 false）；坑上写了 fine，那里的地面就铺得更细，给微距看
 export function near(x, z, m = 1) {
-  const u = (x + z) * .70711, v = (x - z) * .70711, a = Math.floor(u / 4), b = Math.floor(v / 4), k = a * 99 + b; let l = NEAR.get(k); if (!l) NEAR.set(k, l = SPOTS.filter(p => (p.dep || p.zone.sea) && Math.abs(a * 4 + 2 - p.u) < p.ru * 2 + 2 && Math.abs(b * 4 + 2 - p.v) < p.rv * 2 + 2));
-  for (let i = 0; i < l.length; i++) { const p = l[i]; if (Math.hypot((u - p.u) / p.ru, (v - p.v) / p.rv) < m) return true; } return false;
+  const u = (x + z) * .70711, v = (x - z) * .70711, a = Math.floor(u / 4), b = Math.floor(v / 4), k = a * 99 + b; let l = NEAR.get(k); if (!l) NEAR.set(k, l = SPOTS.filter(p => (p.dep || p.fine || p.zone.sea) && Math.abs(a * 4 + 2 - p.u) < p.ru * 2 + 2 && Math.abs(b * 4 + 2 - p.v) < p.rv * 2 + 2));
+  for (let i = 0; i < l.length; i++) { const p = l[i]; if (Math.hypot((u - p.u) / p.ru, (v - p.v) / p.rv) < m) return p; } return false;
 }
 
 // 小顶堆，灌水和找路都用它
@@ -66,11 +72,15 @@ export class Heap {
 }
 // 一块地占哪些格子：u 方向 [p, q)，v 方向 [a, b)
 const cells = z => [z.u0 - U0, z.u1 - U0, z.v0 - V0, z.v1 - V0].map(x => Math.round(x / CELL));
+// 按 fill 填这块地的水位。水面高低变了（沙坝挖开、池子放干），也用它重算
+export function relevel(z) { const [p, q, a, b] = cells(z); for (let j = a; j < b; j++) for (let i = p; i < q; i++) { const l = z.fill(uAt(i), vAt(j)); LEV[j * NU + i] = l > H[j * NU + i] - .012 ? l : -9; } }
+// 改一小片地面的高低：沙坝挖开、坑刨出来又填平。f(u, v, 现在多高, 第几格) 返回新的高度
+export function reshape([u0, u1, v0, v1], f) { let k = 0; for (let j = Math.round((v0 - V0) / CELL); j < Math.round((v1 - V0) / CELL); j++) for (let i = Math.round((u0 - U0) / CELL); i < Math.round((u1 - U0) / CELL); i++) H[j * NU + i] = f(uAt(i), vAt(j), H[j * NU + i], k++); }
 /* 先算这块地（连同外面一圈）有多高。岸上的再从海边往里「灌水」：到一个点必须翻过的最低石坎，就是那里能留住的水位 */
 function* flood(z) {
   const M = Math.round(1.4 / CELL), [p, q, a, b] = cells(z), j0 = Math.max(0, a - M), n = Math.min(NV, b + M) - j0, i0 = Math.max(0, p - M), W = Math.min(NU, q + M) - i0, S = W * n, h = new Float32Array(S);
   for (let j = 0; j < n; j++) { const v = vAt(j0 + j), o = (j0 + j) * NU + i0; for (let i = 0; i < W; i++) { if (H[o + i] === -3) { const [x, y] = XZ(uAt(i0 + i), v); H[o + i] = raw(x, y); } h[j * W + i] = H[o + i]; } if (j % 2) yield; }
-  if (z.fill) { for (let j = a; j < b; j++) for (let i = p; i < q; i++) { const l = z.fill(uAt(i), vAt(j)); LEV[j * NU + i] = l > H[j * NU + i] - .012 ? l : -9; } return; }
+  if (z.fill) return relevel(z);
   if (z.sea || z.dry === 1) return; const F = new Float32Array(S).fill(1e9), hp = new Heap(8192);
   const seed = c => { if (F[c] > 1e8) { F[c] = h[c]; hp.push(h[c], c); } }; for (let i = 0; i < W; i++) { seed(i); seed((n - 1) * W + i); } for (let j = 0; j < n; j++) { seed(j * W); seed(j * W + W - 1); }
   let it = 0; const D = [1, -1, W, -W]; while (hp.n) { if (++it % 3000 === 0) yield; const c = hp.pop(), v = hp.key; if (v > F[c]) continue; const x = c % W; for (let d = 0; d < 4; d++) { if ((d === 0 && x === W - 1) || (d === 1 && !x)) continue; const m = c + D[d]; if (m < 0 || m >= S) continue; const w = v > h[m] ? v : h[m]; if (w < F[m]) { F[m] = w; hp.push(w, m); } } }
@@ -85,7 +95,7 @@ function* flood(z) {
   for (let r = 0; r < 3; r++) { yield; const o = L.slice(); for (let c = W; c < S - W; c++) if (o[c] < -8) for (const d of D) if (o[c + d] > -8 && h[c] >= o[c + d] - .004) { L[c] = o[c + d]; break; } }
   for (let j = a; j < b; j++) { const o = (j - j0) * W + p - i0; LEV.set(L.subarray(o, o + q - p), j * NU + p); }
 }
-export function poolGeometry(zn) { // 每个池子一层平的水面，按行合并。dye 是水的颜色和浓度，只有盐池才有
+export function poolGeometry(zn) { // 每个池子一层平的水面，按行合并。dye 是水的颜色和浓度，盐池和热泉才有
   const p = [], ix = [], dye = [], [i0, i1, a, b] = cells(zn);
   for (let j = a; j < b; j++) for (let i = i0; i < i1; i++) { const L = LEV[j * NU + i]; if (L < -8) continue; let e = i; while (e < i1 && LEV[j * NU + e] === L) e++; const n = p.length / 3, u0 = U0 + i * CELL, u1 = U0 + e * CELL, v0 = V0 + j * CELL, v1 = v0 + CELL; const c = zn.dye?.((u0 + u1) / 2, v0) || [0, 0, 0, 0]; for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) { const [x, z] = XZ(u, v); p.push(x, L, z); dye.push(...c); } ix.push(n, n + 1, n + 2, n, n + 2, n + 3); i = e - 1; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('dye', new THREE.Uint8BufferAttribute(dye, 4, true)); g.setIndex(ix); g.computeBoundingSphere(); return g;
@@ -121,7 +131,7 @@ function* terrain(g, zn) {
   const S0 = [.039, .033, .040][zn.row], W0 = [1.12, 1.05, 1.32][zn.row], e = .02, Q = .70711; // 岸后面多是泥、沙和草，片可以疏一点；海底的片大一圈：潜在水里看，没有别的东西替它补缝
   for (let v = zn.v0; v < zn.v1 - .001; v += S0) {
     yield; for (let u = zn.u0 + (zn.row ? 0 : .1); u < zn.u1 - .001; u += S0) {
-      const [x, z] = XZ(u, v), h0 = height(x, z); if (h0 < FLOOR || zn.own?.(x, z, u, v)) continue; const deep = h0 < -1.75, D = near(x, z, 1.2) ? 2 : 1, sp = S0 / D; const W = h0 < -.5 ? 1.32 : W0; if (deep && (Math.round(u / S0) + Math.round(v / S0)) % 2) continue; // 深处隔着水，片大一点看不出来
+      const [x, z] = XZ(u, v), h0 = height(x, z); if (h0 < FLOOR || zn.own?.(x, z, u, v)) continue; const deep = h0 < -1.75, spot = near(x, z, 1.2), D = spot ? spot.fine || 2 : 1, sp = S0 / D; const W = h0 < -.5 ? 1.32 : W0; if (deep && (Math.round(u / S0) + Math.round(v / S0)) % 2) continue; // 深处隔着水，片大一点看不出来
       for (let a = 0; a < D; a++) for (let b = 0; b < D; b++) {
         const U = u + (a + .5) * sp, V = v + (b + .5) * sp, X = (U + V) * Q, Z = (U - V) * Q, gx = (height(X + e, Z) - height(X - e, Z)) / (2 * e), gz = (height(X, Z + e) - height(X, Z - e)) / (2 * e), gl = Math.hypot(gx, gz), n = Math.min(60, Math.max(1, Math.ceil(Math.sqrt(1 + gl * gl) / 1.05))), nl = 1 / Math.sqrt(1 + gl * gl);
         for (let k = 0; k < n; k++) {
@@ -137,6 +147,14 @@ function* terrain(g, zn) {
   }
 }
 
+// 照铺地的样子，在 top(u,v) 那么高的地方再铺一层会动的地（堵着沟的沙、填着坑的土）。只铺比底下高的地方，颜色跟着那块地走
+export function plaster(c, zn, [u0, u1, v0, v1], top, bottom, sp = .033) {
+  const e = .02, Q = .70711, o = {}; for (let v = v0 + sp / 2; v < v1; v += sp) for (let u = u0 + sp / 2; u < u1; u += sp) {
+    const U = u + rr(-.15, .15) * sp, W = v + rr(-.15, .15) * sp, y = top(U, W); if (y < bottom(U, W) - .002) continue; const [x, z] = XZ(U, W), gu = (top(U + e, W) - top(U - e, W)) / (2 * e), gv = (top(U, W + e) - top(U, W - e)) / (2 * e), gx = (gu + gv) * Q, gz = (gu - gv) * Q, nl = 1 / Math.sqrt(1 + gx * gx + gz * gz);
+    o.su = o.sv = 1; o.along = 0; (zn.grain || bump)(o, x, z, U, W, y); let nx = -gx * nl + o.bx, nz = -gz * nl + o.bz, l = Math.hypot(nx, nl, nz); const C = zn.tint(x, y, z, nl, -9, U, W), j = .985 + rnd() * .03; c.push(x, y, z, nx / l, nl / l, nz / l, Q, 0, -Q, sp * 1.1 * o.su, sp * 1.1 * o.sv, C[0] * j, C[1] * j, C[2] * j, 0, K.HARD, 0);
+  } return c;
+}
+
 /* ---------- 摆东西用的小工具 ---------- */
 // 在 (x,z) 的石面上立一个局部坐标系，y 轴朝石面外
 const UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
@@ -145,7 +163,7 @@ export function stick(c, x, z, dy, yaw, f, y) {
   c.st.push(c.m.clone()); c.m.compose(p, q, ONE); f(c); c.out();
 }
 // 圆石头：球面按噪声推出棱角。col 给了就用它上色（会动的石头），没给就按那块地的石头色
-const lump = (a, b, d, sd) => .74 + .44 * noise(a * 1.5 + sd, b * 1.5, d * 1.5) + .10 * noise(a * 4 + sd, b * 4, d * 4);
+export const lump = (a, b, d, sd) => .74 + .44 * noise(a * 1.5 + sd, b * 1.5, d * 1.5) + .10 * noise(a * 4 + sd, b * 4, d * 4);
 export function boulder(c, x, y, z, rx, ry, rz, sp, sd, col) {
   const nn = Math.round(4 * Math.PI * Math.pow((rx * ry * rz), 2 / 3) / sp / sp * 1.2), R = (a, b, d) => lump(a, b, d, sd), zk = !col && matAt(x, z), [u, v] = UV(x, z), tint = col ? 0 : (zk.stone || zk.tint);
   for (let i = 0; i < nn; i++) {

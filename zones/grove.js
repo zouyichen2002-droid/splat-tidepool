@@ -1,13 +1,12 @@
 // 柏树林：几棵被海风吹歪的老柏树，树底下一辆长了青苔的拖车，一汪从石头缝里渗出来的泉水。
 import { K, rnd, rr, noise, fbm, sm } from '../splat.js';
 import { XZ, height, pool, mix, lerp, SOLID, rockAt, sandstone, stick } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import * as G from '../growth.js';
 import { at, YAW, round, sheet, lantern, screen } from '../props.js';
 import { bush, mat, flower, turf, limb, cypress } from '../land.js';
 import { basin } from './beach.js';
 
-const C = V0 + ZW * 2.5; // 这块地正中间的 v
+const C = 0; // 这块地正中间的 v
 const spots = [
   { id: 'spring', name: '泉水坑', u: -10.3, v: C + 2.9, ru: .62, rv: .95, dep: .30, rim: 2.0, h: 1.5, el: .92, stand: [-9.3, C + 1.7] },
   { id: 'log', name: '倒下的树', u: -11.7, v: C - 2.2, ru: .45, rv: 1.0, dep: 0, rim: 2.38, h: 1.05, el: .74, stand: [-11.0, C - 3.05] },

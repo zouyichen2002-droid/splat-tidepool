@@ -1,12 +1,11 @@
 // 旧栈桥的动物，和桥头那只蟹笼。
 import { Cloud, K, rnd, rr, noise, sm } from '../splat.js';
 import { XZ, height, clamp, lerp } from '../coast.js';
-import { V0, ZW } from '../grid.js';
 import { PV, DY, RAFT, cage } from '../zones/pier.js';
 import { common } from './common.js';
 import { V, G, damp, turn, m, any, dist, strand, bird, snail, crabParts } from './kit.js';
 
-const C = V0 + ZW * 4.5, UP = V(0, 1, 0);
+const C = 28, UP = V(0, 1, 0);
 export const notes = [
   ['plumose', '羽状海葵', '断桩水坑，碰一下白色的「菜花」', '一整朵缩成一个矮墩墩的圆疙瘩。', '它挪地方的时候，脚底会掉下几小块，每一小块都长成一只新的。桩子上这一片，可能全是同一只。'],
   ['worm', '羽毛管虫', '断桩水坑，把手指移到那丛红羽毛上面，别碰', '影子一过，整丛羽毛同时不见了，只剩下一把空管子。', '羽毛既是鳃也是饭勺，上面有感光的小点，光一暗就缩。管子像羊皮纸，是它自己做的。'],
