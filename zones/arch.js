@@ -16,7 +16,7 @@ const spots = [
 const P = Object.fromEntries(spots.map(p => [p.id, p]));
 
 /* ---------- 石柱 ---------- */
-const prof = profile([[-7.4, -1.6], [-6.7, 1.6], [-6.1, 3.1], [-5.0, 2.75], [-4.72, 1.35], [-4.3, .92], [-3.2, .82], [-1.6, .64], [-.4, .50], [.8, .33], [1.9, .13], [2.9, -.14], [3.6, -.62], [4.6, -1.2], [6.4, -1.9]]);
+const prof = profile([[-8.4, 3.2], [-6.1, 3.1], [-5.0, 2.75], [-4.72, 1.35], [-4.3, .92], [-3.2, .82], [-1.6, .64], [-.4, .50], [.8, .33], [1.9, .13], [2.9, -.14], [3.6, -.62], [4.6, -1.2], [6.4, -1.9]]);
 const bed = profile([[-3.4, -.45], [-2.2, -.78], [0, -1.0], [3, -1.25], [6, -1.8]]);
 const under = v => { const t = (v - AV) / 1.95; return Math.abs(t) >= 1 ? -9 : 2.0 * Math.sqrt(1 - t * t) + .2; }, over = v => { const t = Math.abs(v - AV); return 3.0 - .07 * t * t - 1.75 * sm(2.2, 3.7, t); };
 // 一根柱子有多高。先按坡来，再让出涌浪沟、海蚀洞，立起石拱的两条腿。悬着的那一截记在 c.hang 里
@@ -41,11 +41,11 @@ const tint = (x, y, z, ny, lv) => { const [c, b] = basalt(x, y, z), k = bands(c,
 
 // 整根都在这块地里的才归这里画。u 过了 4.7 就是海底，归浅海那块地铺
 const whole = (u, v) => { const [X, Z] = XZ(u, v), [k, t] = blend(X, Z, v); return k === 3 && !t; }, close = (c, p) => Math.hypot(c.u - p.u, c.v - p.v) < 1.3;
-const { own, draw } = pillars({ top, hang, tint, low: -1.42, mine: c => c.u < 4.7 && whole(c.u, c.v) && poly(c).every(p => whole(p[0], p[1])), step: (c, y) => near(c.x, c.z, 1.35) || close(c, P.hex) || close(c, P.surf) ? .0215 : y < -.85 ? .052 : .033, wall: c => near(c.x, c.z, 1.35) ? .023 : .034 });
+const { own, draw } = pillars({ top, hang, tint, low: -1.42, mine: c => c.u > -7 && c.u < 4.7 && whole(c.u, c.v) && poly(c).every(p => whole(p[0], p[1])), step: (c, y) => near(c.x, c.z, 1.35) || close(c, P.hex) || close(c, P.surf) ? .0215 : y < -.85 ? .052 : .033, wall: c => near(c.x, c.z, 1.35) ? .023 : .034 });
 
 const lights = [{ p: [0, 0, 0], c: [6.2, 3.1, 1.1], r: 5.2, on: n => .5 + .55 * n }, { p: [0, 0, 0], c: [6.0, 3.2, 1.2], r: 5.0, lamp: 1 }];
 function* build(g, h, w) {
-  yield* draw(g, h, -6.9, 6.9, C - 9, C + 9);
+  yield* draw(g, h, -7.3, 6.9, C - 9, C + 9);
   for (const a of [[-3.6, C + 6.1, .42, .30, .36, .05, 301], [3.5, C - 4.7, .46, .30, .4, .02, 307], [1.9, C + 5.9, .34, .22, .3, .03, 313]]) { rockAt(g, ...a); yield; }
   /* ---------- 海蚀洞里有人住过：吊灯、木箱、旧屏幕，一根线一直接到涌浪沟里听浪 ---------- */
   const wood = { c: [134, 108, 78], d: [98, 80, 60], grain: .16, f: 4 }, dark = { c: [32, 36, 36], d: [42, 46, 44] }, cas = { c: [170, 160, 134], d: [140, 132, 114], rust: .14, edge: .2, grain: .08 }, red = { c: [170, 74, 52], d: [140, 60, 46], rust: .2, edge: .2 }, cloth = { c: [92, 104, 84], d: [74, 84, 70], grain: .1 };

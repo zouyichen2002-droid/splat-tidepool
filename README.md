@@ -1,36 +1,46 @@
 # 退潮以后 After the Tide
 
-一整条能走的像素海岸，往水里走，还能潜下去。潮水会自己涨落。退下去以后沿着岸边走，蹲下来伸手碰一碰：海葵缩成一团，沙钱从沙里站起来，石柱敲得出旋律。岸前面的水下是另外五个地方：海獭仰在水面上敲海胆，狼鳗从石缝里探出脸，蟾鱼一到夜里就哼歌。看到的事会写进手记，一共 67 条。
+一整条能走的像素海岸。往水里走，能潜下去；往岸后面走，是盐沼、沙丘和柏树林。潮水会自己涨落，退下去以后沿着岸边走，蹲下来伸手碰一碰：海葵缩成一团，沙钱从沙里站起来，石柱敲得出旋律。水下有五个地方：海獭仰在水面上敲海胆，狼鳗从石缝里探出脸，蟾鱼一到夜里就哼歌。岸后面也有五个：碰一下树上那串枯叶，飞起来一片帝王蝶；提起盐田的闸门，橙色的水冲进粉红的池子。看到的事会写进手记，一共 100 条。
 
 **在线玩：<https://zouyichen2002-droid.github.io/splat-tidepool/>**
 
-![整条海岸。上面一排是岸，从左到右：海草湾、沉船滩、退潮礁、石拱湾、旧栈桥；下面一排是岸前面的浅海：海草床、沙底、海带林、暗礁、桥桩下](docs/screenshots/coast.jpg)
+![整条海岸，分三排，都是从左到右。最上面一排是岸的后面：盐沼、沙丘、柏树林、灯塔崖、老盐田；中间一排是岸上：海草湾、沉船滩、退潮礁、石拱湾、旧栈桥；最下面一排是水下：海草床、沙底、海带林、暗礁、桥桩下](docs/screenshots/coast.jpg)
 
-左边是岸上，右边是它前面的水下：
+一行是同一段海岸：左边是岸的后面，中间是岸上，右边是它前面的水下。
 
-| 海草湾，清晨 | 海草床，清晨 |
-| --- | --- |
-| ![海草湾](docs/screenshots/meadow.jpg) | ![海草床](docs/screenshots/bed.jpg) |
-| **沉船滩，傍晚** | **沙底，午后** |
-| ![沉船滩](docs/screenshots/beach.jpg) | ![沙底](docs/screenshots/flat.jpg) |
-| **退潮礁，午后** | **海带林，午后** |
-| ![退潮礁](docs/screenshots/reef.jpg) | ![海带林](docs/screenshots/kelp.jpg) |
-| **石拱湾，刚开始涨潮** | **暗礁，傍晚** |
-| ![石拱湾](docs/screenshots/arch.jpg) | ![暗礁](docs/screenshots/shoal.jpg) |
-| **旧栈桥，夜里** | **桥桩下，夜里** |
-| ![旧栈桥](docs/screenshots/pier.jpg) | ![桥桩下](docs/screenshots/piles.jpg) |
+| 盐沼，清晨 | 海草湾，清晨 | 海草床，清晨 |
+| --- | --- | --- |
+| ![盐沼](docs/screenshots/marsh.jpg) | ![海草湾](docs/screenshots/meadow.jpg) | ![海草床](docs/screenshots/bed.jpg) |
+| **沙丘，傍晚** | **沉船滩，傍晚** | **沙底，午后** |
+| ![沙丘](docs/screenshots/dune.jpg) | ![沉船滩](docs/screenshots/beach.jpg) | ![沙底](docs/screenshots/flat.jpg) |
+| **柏树林，午后** | **退潮礁，午后** | **海带林，午后** |
+| ![柏树林](docs/screenshots/grove.jpg) | ![退潮礁](docs/screenshots/reef.jpg) | ![海带林](docs/screenshots/kelp.jpg) |
+| **灯塔崖，夜里** | **石拱湾，刚开始涨潮** | **暗礁，傍晚** |
+| ![灯塔崖](docs/screenshots/light.jpg) | ![石拱湾](docs/screenshots/arch.jpg) | ![暗礁](docs/screenshots/shoal.jpg) |
+| **老盐田，午后** | **旧栈桥，夜里** | **桥桩下，夜里** |
+| ![老盐田](docs/screenshots/salt.jpg) | ![旧栈桥](docs/screenshots/pier.jpg) | ![桥桩下](docs/screenshots/piles.jpg) |
 
 凑近了看：
 
-| 把蟹笼拉上来，量一量再放回去 | 碰一下海兔，它喷出一团紫墨 |
-| --- | --- |
-| ![量珍宝蟹](docs/screenshots/pot.jpg) | ![海兔](docs/screenshots/hare.jpg) |
-| **夜里，章鱼出来了** | **递过去一只海胆，狼鳗从洞里探出脸** |
-| ![夜里的大池](docs/screenshots/night.jpg) | ![狼鳗](docs/screenshots/wolf.jpg) |
-| **夜里搅一搅水，水会发光** | **石板底下，蟾鱼停了歌，身上亮起一排排小点** |
-| ![夜光](docs/screenshots/glow.jpg) | ![蟾鱼](docs/screenshots/toad.jpg) |
+| 推一下海鸦的蛋，它站得住 | 把蟹笼拉上来，量一量再放回去 | 碰一下海兔，它喷出一团紫墨 |
+| --- | --- | --- |
+| ![海鸦的蛋](docs/screenshots/ledge.jpg) | ![量珍宝蟹](docs/screenshots/pot.jpg) | ![海兔](docs/screenshots/hare.jpg) |
+| **提起闸门，橙色的水冲进粉红的池子** | **夜里，章鱼出来了** | **递过去一只海胆，狼鳗从洞里探出脸** |
+| ![盐田的闸门](docs/screenshots/gate.jpg) | ![夜里的大池](docs/screenshots/night.jpg) | ![狼鳗](docs/screenshots/wolf.jpg) |
+| **碰一下那串枯叶，全是帝王蝶** | **夜里搅一搅水，水会发光** | **石板底下，蟾鱼停了歌，身上亮起一排排小点** |
+| ![帝王蝶](docs/screenshots/monarch.jpg) | ![夜光](docs/screenshots/glow.jpg) | ![蟾鱼](docs/screenshots/toad.jpg) |
+| **两只鹀各唱各的，歌画在它旁边** | **夜里抬头，灯塔的透镜在转** | **潮水涨到最高，巢跟着浮起来** |
+| ![白冠带鹀的歌](docs/screenshots/song.jpg) | ![灯塔的透镜](docs/screenshots/lens.jpg) | ![会浮的巢](docs/screenshots/rail.jpg) |
 
-## 十个地方
+## 十五个地方
+
+岸的后面：
+
+- **盐沼**：举着一只大钳的招潮蟹，替别人养着一窝虫的角螺，老是翻身的鳉鱼，捏得出咸水的盐角草；高草丛里有只巢，潮水涨到最高时会浮起来
+- **沙丘**：拖着翅膀把你引开的雪鸻，沙坑底下的蚁狮，没有腿却会眨眼的蜥蜴，一推就流的沙坡，等蜜蜂来的月见草
+- **柏树林**：挂成一串枯叶的帝王蝶，倒木上的香蕉蛞蝓，被啄木鸟塞满橡子的电线杆，亮出橙肚皮的蝾螈；清晨，树会把雾变成水滴下来
+- **灯塔崖**：站在光石头上的海鸦和它们的蛋，见了红点就啄的小海鸥，在洞里低吼的海鹦，往下俯冲的游隼，唱着两种方言的白冠带鹀；夜里，灯塔五秒闪一下
+- **老盐田**：一池比一池咸的池子和中间的闸门，浮在水面上的盐晶，打着转吃东西的瓣蹼鹬，裹着气泡下水的盐蝇，还能转的风车
 
 岸上：
 
@@ -48,15 +58,15 @@
 - **暗礁**：石缝里的狼鳗，钳子一合就响的枪虾，跳着舞游走的西班牙披肩，夜里亮起来的草莓海葵，像拉琴一样叫的刺龙虾
 - **桥桩下**：散开又合上的海鲫，会喷水的海鞘，夜里哼歌的蟾鱼，拿石头堵门的红章鱼
 
-十个地方连在一起，可以一直走过去、游过去，也可以点屏幕上方的地名直接到。水下那一排潮水退到最低还有大半米深，涨到最高也就两米左右。
+十五个地方连在一起，可以一直走过去、游过去，也可以点屏幕上方的地名（或按 M），挑一个直接到。水下那一排潮水退到最低还有大半米深，涨到最高也就两米左右。
 
 ## 开始玩
 
-- **Windows 桌面版**：到 [Releases](https://github.com/zouyichen2002-droid/splat-tidepool/releases/latest) 下载 `SplatTidepool.exe`（不到 2 MB），双击就能玩，不用安装，不用联网，F11 全屏。
+- **Windows 桌面版**：到 [Releases](https://github.com/zouyichen2002-droid/splat-tidepool/releases/latest) 下载 `SplatTidepool.exe`（2 MB 多一点），双击就能玩，不用安装，不用联网，F11 全屏。
 - **在线**：点上面的链接。国内访问 GitHub Pages 可能较慢。
-- **离线网页**（任何系统）：下载 [splat-tidepool.zip](https://zouyichen2002-droid.github.io/splat-tidepool/splat-tidepool.zip)（不到 300 KB），解压后双击 `splat-tidepool.html`，用 Chrome、Edge 或 Firefox 打开，也不用联网。
+- **离线网页**（任何系统）：下载 [splat-tidepool.zip](https://zouyichen2002-droid.github.io/splat-tidepool/splat-tidepool.zip)（不到 400 KB），解压后双击 `splat-tidepool.html`，用 Chrome、Edge 或 Firefox 打开，也不用联网。
 
-打开以后先铺你脚下那一块，其余九块在后台接着铺：独立显卡十来秒，核显半分钟左右，铺好了上方的地名才点得动。关掉再打开，人还在上次待的地方。有独立显卡很流畅；一块很弱的核显测过，1080p 岸上每秒三四十帧，水下五十帧上下，再低会自动少画一些片。真手机还没试过。
+打开以后先铺你脚下那一块，其余十四块在后台接着铺：独立显卡十来秒，核显半分多钟。想去的地方还没铺好也能点，会先铺它，几秒钟就到。关掉再打开，人还在上次待的地方。有独立显卡很流畅；一块很弱的核显测过，1080p 岸上每秒三四十帧，岸后面和水下五十帧上下，再低会自动少画一些片。真手机还没试过。
 
 关于 Windows 桌面版：
 
@@ -71,10 +81,10 @@
 |---|---|
 | 点地面、W A S D | 走路；往水深的地方走，就潜下去了 |
 | 在水下点海底、W A S D | 游；游到水浅的地方，自己站起来 |
-| 点上方的地名 | 直接过去 |
-| 点水池，或走近后按 F | 蹲下来看，在水下是停下来看；再按 F 或 Esc 站起来、游开 |
+| 点上方的地名，或按 M | 打开地名表，挑一个地方直接过去 |
+| 点水池，或走近后按 F | 蹲下来看，在水下是停下来看，树上和塔顶的是抬头看；再按 F 或 Esc 站起来、游开 |
 | 蹲下后移动鼠标、点一下 | 手指靠近、碰 |
-| 没蹲下时点鸟、海豹、海獭 | 惊动它们 |
+| 没蹲下时点鸟、海豹、海獭 | 惊动它们，或者听它们唱 |
 | 蹲下后拖动、滚轮 | 换个地方看、凑近 |
 | 没蹲下时拖动，Q / E | 转镜头 |
 | 左下角的滑杆和按钮 | 涨潮退潮、换清晨午后傍晚夜里 |
@@ -82,10 +92,11 @@
 
 点右上角的「手记」看提示。有几条要等条件：
 
-- **涨潮**：贻贝、灰鲸。
-- **夜里**：退潮礁的红章鱼、夜光、草莓海葵、蟾鱼；银汉鱼要夜里潮水涨到最高。
-- **停住别动**：大蓝鹭、三趾滨鹬、乌鸦、豹纹鲨。
-- **动手**：寄居蟹要推空螺壳给它，比目鱼要赶到棋盘上，翻开的石头、拉上来的蟹笼要放回去。
+- **涨潮**：贻贝、灰鲸；会浮的巢要等潮水涨到最高。
+- **夜里**：退潮礁的红章鱼、夜光、草莓海葵、蟾鱼、灯塔的透镜；银汉鱼要夜里潮水涨到最高。
+- **看天光**：雾滴在清晨，帝王蝶在午后。
+- **停住别动**：大蓝鹭、三趾滨鹬、乌鸦、豹纹鲨、招潮蟹、月见草、长脚鹬。
+- **动手**：寄居蟹要推空螺壳给它，比目鱼要赶到棋盘上，雪鸻要一路跟着它走；假鸟头和红棍子都要递给小海鸥，两只白冠带鹀都要点一下；闸门的手轮要多摇几下，盐蝇按进水里过一会儿再松手；翻开的石头、掀起的木板、拉上来的蟹笼要放回去。
 
 ## 画面是怎么画出来的
 
@@ -93,7 +104,7 @@
 
 ![拆开看：成品、泼溅、法线、素模](docs/screenshots/views.jpg)
 
-1. **打散**：地面、海藻、船、动物的表面都打散成小椭圆片（splat），一共四百多万片。每片只记位置、朝向、大小和一种颜色。
+1. **打散**：地面、海藻、船、动物的表面都打散成小椭圆片（splat），一共近六百万片。每片只记位置、朝向、大小和一种颜色。
 2. **打光**：显卡每一帧给每片算一次光，所以能随时换天光、点马灯。角落该多暗，在铺地时先算好。
 3. **变成像素**：先画在一张小画布上，把颜色压成二十几级，加上网点抖动，再整数倍放大。
 
@@ -112,7 +123,7 @@
 2. **光柱**：沿着视线取五个点，每个点朝太阳的方向找到头顶的水面，那里亮，这个点就亮。五个点加起来，就是从水面斜着落下来的光。
 3. **水面以上不画**：潮水低的时候，有些石头会露出头。露出来的那一截按到水面那么高，看着像水刚好没过去。
 
-海岸分成十块，每块 14 米见方。一口气全铺完，画面会卡住好几秒，所以把这件事切成很多小段，每一帧画完以后做几毫秒，走近了再让它从地里长出来。每块地还切成小格，屏幕外的整格跳过：四百多万片里，每一帧只画眼前的几十万片。
+海岸分成十五块，每块 14 米见方。一口气全铺完，画面会卡住好几秒，所以把这件事切成很多小段，每一帧画完，还剩多少空当就铺多久，走近了再让它从地里长出来。每块地还切成小格，屏幕外的整格跳过：近六百万片里，每一帧只画眼前的几十万片。
 
 ## 从源码运行
 
@@ -121,17 +132,17 @@ git clone https://github.com/zouyichen2002-droid/splat-tidepool.git
 cd splat-tidepool
 npm install
 npm start          # http://127.0.0.1:8740（三维库从 jsDelivr 加载，需要联网）
-npm test           # 不开浏览器，铺出整条海岸和浅海，把 67 条手记各动手做一遍
+npm test           # 不开浏览器，铺出整条海岸，把 100 条手记各动手做一遍
 npm run build      # 在 dist/ 里打出离线网页和 zip
 npm run build:exe  # 再打包 exe（只能在 Windows 上，第一次会从 NuGet 下载 WebView2 组件）
 ```
 
 需要 Node.js 22.2 或更新。推送到 `main` 后，GitHub Actions 会先跑 `npm test`，通过了才更新在线版。
 
-- `zones/` 十块地，一个文件一块：地形、颜色、摆了什么；`sea.js` 是五块浅海共用的沙底、海草和大海带，`columns.js` 是石拱湾和暗礁共用的六角石柱
+- `zones/` 十五块地，一个文件一块：地形、颜色、摆了什么；`sea.js` 是五块浅海共用的沙底、海草和大海带，`columns.js` 是石拱湾和暗礁共用的六角石柱
 - `life/` 每块地的动物和手记；`kit.js` 是公用的画法，`common.js` 是好几处都有的动物，`swim.js` 是水下动物共用的身子、鳍和鱼群
 - `coast.js` 把几块地接起来：高度、水位、铺地面；`grid.js` 是网格的大小
-- `growth.js` 海藻、藤壶、贻贝、草；`props.js` 船、电线杆、旧汽车这类摆设；`person.js` 人
+- `growth.js` 海藻、藤壶、贻贝、草；`land.js` 柏树、灌木、短草、栅栏、木板道；`props.js` 船、电线杆、旧汽车这类摆设；`person.js` 人
 - `walk.js` 哪里能站、哪里能游、怎么过去
 - `splat.js` 泼溅片、遮蔽、泼溅和水面的着色器
 - `main.js` 潮汐、走路、潜水、蹲下、触碰、天光、界面、边走边铺
@@ -140,7 +151,7 @@ npm run build:exe  # 再打包 exe（只能在 Windows 上，第一次会从 NuG
 
 ### 加一块地
 
-地是两排五列，新的一列接在最右边，岸和它前面的浅海一起加。先写岸上的地形，`zones/cove.js`：
+地是三排五列，新的一列接在最右边，岸、前面的浅海、后面的地三块一起加。先写岸上的地形，`zones/cove.js`：
 
 ```js
 import { profile, rockAt } from '../coast.js';
@@ -179,6 +190,25 @@ export default {
 };
 ```
 
+岸后面那块，`zones/knoll.js`：
+
+```js
+import { profile } from '../coast.js';
+import { V0, ZW } from '../grid.js';
+import { turf } from '../land.js';
+import { sand, grain } from './beach.js';
+
+const C = V0 + ZW * 5.5;
+const prof = profile([[-21, 1.5], [-14, 1.9], [-7, 1.1]]);                    // 一道缓坡，跟岸上接平
+export default {
+  id: 'knoll', name: '小土坡', start: [-12, 0], soft: [176, 150, 112], spots: [], lights: [], grain,
+  raw: (x, z, u) => prof(u),
+  tint: (x, y, z, ny, water, u) => sand(x, y, z, u),
+  *build(ground, hard, veg) { yield* turf(veg, [-20, -7, C - 6, C + 5], 6000, 900, () => 1); },  // 短草
+  notes: [], *life() { }
+};
+```
+
 然后写住在岸上水坑里的动物，`life/cove.js`：
 
 ```js
@@ -197,7 +227,7 @@ export function* life(L) {
 }
 ```
 
-最后照着别的地，在 `zones/index.js` 里把 `{ ...cove, ...coveLife }` 接到第一排末尾，`weed` 接到第二排末尾，再把 `grid.js` 里的 `NZ` 改成 6。`npm test` 会自动查新地：水坑漏不漏，海底深不深，路通不通，手记做不做得到。
+最后照着别的地，在 `zones/index.js` 里把 `knoll`、`{ ...cove, ...coveLife }`、`weed` 依次接到三排的末尾，再把 `grid.js` 里的 `NZ` 改成 6。`npm test` 会自动查新地：水坑漏不漏，海底深不深，路通不通，手记做不做得到。
 
 ### 加一种动物
 
@@ -205,10 +235,58 @@ export function* life(L) {
 
 ## 哪些是真的，哪些是简化
 
-真的潮水从低到高要约六小时，这里两分多钟；真的四层分带要宽得多，这里压在几米里；真的巨藻长在大约三到三十米深的水里（[SIMoN](https://sanctuarysimon.org/channel-islands-nms/cinms-kelp-forests/)，[美国国家公园管理局](https://www.nps.gov/articles/giant-kelp.htm)），这里的海带林只有两米深；动物大多画大了一些，主要是北美西海岸的种类；这些地方也不会挤在七十米里，走几步就换一种海底。
+真的潮水从低到高要约六小时，这里两分多钟；真的四层分带要宽得多，这里压在几米里；真的巨藻长在大约三到三十米深的水里（[SIMoN](https://sanctuarysimon.org/channel-islands-nms/cinms-kelp-forests/)，[美国国家公园管理局](https://www.nps.gov/articles/giant-kelp.htm)），这里的海带林只有两米深；动物大多画大了一些，主要是北美西海岸的种类；这些地方也不会挤在长七十米、宽四十米的一块地上，走几步就从沙丘进了柏树林。季节也叠在了一起：帝王蝶冬天才聚成串，海鸦夏天才下蛋，这里同一天都看得到。
 
 <details>
 <summary><b>手记里的事来自这些资料</b>（点开）</summary>
+
+**盐沼**
+
+- 招潮蟹的样子货：[Backwell 等 2000](https://doi.org/10.1098/rspb.2000.1062)
+- 角螺里的吸虫：[Hechinger 等 2011](https://doi.org/10.1098/rspb.2010.1753)，[Hechinger 2010](https://doi.org/10.1186/1471-2148-10-136)
+- 乱闪的鳉鱼：[Lafferty 与 Morris 1996](https://doi.org/10.2307/2265536)；后来在实验室里量，只多出不到一倍：[2023 年论文](https://doi.org/10.1645/23-35)
+- 盐角草：[加州海岸委员会](https://www.coastal.ca.gov/publiced/unbweb/appendices.pdf)，[美国国家公园管理局](https://www.nps.gov/pore/learn/nature/plantcommunity_saltmarsh.htm)
+- 菟丝子会闻：[Runyon 等 2006](https://doi.org/10.1126/science.1131371)
+- 秧鸡的浮巢和木筏：[美国鱼类及野生动物管理局 2020](https://ecos.fws.gov/docs/five_year_review/doc6448.pdf)
+- 黑泥与埋在底下的碳：[Mcleod 等 2011](https://doi.org/10.1890/110004)，[NOAA](https://oceanservice.noaa.gov/facts/saltmarsh.html)
+
+**沙丘**
+
+- 雪鸻：[美国国家公园管理局](https://www.nps.gov/chis/learn/nature/snowy-plover.htm)，[美国鱼类及野生动物管理局 2007](https://ecos.fws.gov/docs/recovery_plan/070924.pdf)
+- 沙马鞭草的沙盔甲：[LoPresti 与 Karban 2016](https://doi.org/10.1890/15-1696.1)，[Mitton 2018](https://www.colorado.edu/asmagazine/2018/01/26/gritty-plants-deter-herbivores)
+- 蚁狮的坑有多陡：[Fertin 与 Casas 2006](https://doi.org/10.1242/jeb.02401)；怎么扬沙：[Büsse 等 2021](https://doi.org/10.1098/rsif.2021.0539)；不拉屎：[Dunn 与 Stabb 2005](https://doi.org/10.1128/AEM.71.12.8784-8794.2005)
+- 没有腿的蜥蜴：[Papenfuss 与 Parham 2013](https://doi.org/10.3099/MCZ10.1)，[UC Berkeley](https://news.berkeley.edu/2013/09/17/four-new-species-of-legless-lizards-discovered-living-on-the-edge/)
+- 会响的沙丘：[Vriend 等 2007](https://doi.org/10.1029/2007GL030276)，[美国国家公园管理局](https://www.nps.gov/moja/kelso-dunes.htm)
+- 听见蜜蜂的月见草：[Veits 等 2019](https://doi.org/10.1111/ele.13331)；加州海边的这种：[UC Irvine](https://nathistoc.bio.uci.edu/plants/Onagraceae/Camissoniopsis%20cheiranthifolia.htm)
+
+**柏树林**
+
+- 帝王蝶每年冬天数到多少：[Western Monarch Count](https://westernmonarchcount.org/data/)；怎么聚成串：[加州州立公园](https://www.parks.ca.gov/pages/541/files/NaturalBridgesSBFinalWebLayout2015.pdf)
+- 香蕉蛞蝓：[美国国家公园管理局](https://www.nps.gov/muwo/learn/nature/banana-slug.htm)，[KQED](https://www.kqed.org/science/27260/banana-slugs-secret-of-the-slime)，[UC Santa Cruz](https://www.ucsc.edu/about/mascot/)
+- 橡子仓：[Audubon](https://www.audubon.org/field-guide/bird/acorn-woodpecker)；天线里的橡子：[National Geographic](https://www.nationalgeographic.com/animals/article/151113-antenna-cache-acorn-woodpecker-california)
+- 蝾螈的毒：[Buchwald 等 1964](https://doi.org/10.1126/science.143.3605.474)；不怕毒的蛇：[Brodie 等 2005](https://doi.org/10.1007/s10886-005-1345-x)
+- 食丸：[Audubon](https://www.audubon.org/magazine/owl-pellet-explained)；一家仓鸮一年抓多少：[Johnson 与 St. George 2020](https://escholarship.org/uc/item/4jj7r78x)
+- 雾滴：[Dawson 1998](https://doi.org/10.1007/s004420050683)
+
+**灯塔崖**
+
+- 雷耶斯角的灯塔：[美国国家公园管理局](https://www.nps.gov/pore/learn/historyculture/stories_maritime_lighthouse.htm)；鸽子角的：[加州州立公园](https://www.parks.ca.gov/?page_id=22008)；白天为什么拉帘子：[1871 年的守塔须知](https://uslhs.org/sites/default/files/attached-files/1871%20-%20Instructions%20to%20Light%20Keepers.pdf)
+- 海鸦的蛋为什么尖：[Birkhead 等 2018](https://doi.org/10.1642/AUK-18-38.1)；花纹：[美国国家公园管理局](https://www.nps.gov/chis/learn/nature/common-murre.htm)
+- 啄红点的小海鸥：[Tinbergen 与 Perdeck 1950](https://doi.org/10.1163/156853951x00197)，[ten Cate 等 2009](https://doi.org/10.1016/j.anbehav.2008.12.020)，[美国国家公园管理局](https://www.nps.gov/chis/learn/nature/western-gull.htm)
+- 海鹦：[阿拉斯加渔猎部](https://www.adfg.alaska.gov/static/education/wns/puffins.pdf)，[美国鱼类及野生动物管理局](https://www.fws.gov/story/2022-06/tufted-puffins-sea-sentinels)
+- 粉叶草的白粉：[Mulroy 1979](https://doi.org/10.1007/BF00345193)；偷挖的种回崖上：[加州鱼类与野生动物部](https://wildlife.ca.gov/Science-Institute/News/succulent-plants-returned-to-the-cliffs-from-where-they-were-poached-)
+- 游隼：[Guinness World Records](https://www.guinnessworldrecords.com/world-records/70929-fastest-bird-diving)，[加州大学](https://www.universityofcalifornia.edu/news/peregrine-population-flies-higher-thanks-ucscs-predatory-bird-research-group)，[加州鱼类与野生动物部](https://wildlife.ca.gov/Conservation/Birds/Peregrine-Falcon)
+- 白冠带鹀的方言：[Marler 与 Tamura 1962](https://doi.org/10.2307/1365545)，[1964](https://doi.org/10.1126/science.146.3650.1483)；2020 年春天：[Derryberry 等 2020](https://doi.org/10.1126/science.abd5777)；这里的两段歌照着声谱图写的：[Trainer 1983](https://doi.org/10.1093/auk/100.3.568)
+
+**老盐田**
+
+- 盐池的颜色：[南湾盐池恢复计划 2003](https://www.southbayrestoration.org/sites/default/files/documents/ISPJun2003.pdf)；挖开以后长回来的盐沼：[第十年的监测报告](https://www.southbayrestoration.org/monitoring/Island%20Ponds%20Year%2010%20Monitoring%20Report.pdf)
+- 卤虫的卵：[Clegg 1997](https://doi.org/10.1242/jeb.200.3.467)，[联合国粮农组织](https://www.fao.org/4/w3732e/w3732e0n.htm)；海猴子：[McGill University](https://www.mcgill.ca/oss/node/2384)
+- 盐晶的倒金字塔：[Dellwig 1953](http://www.minsocam.org/ammin/AM38/AM38_730.pdf)，[Desarnaud 等 2018](https://doi.org/10.1021/acs.jpclett.8b01082)
+- 瓣蹼鹬：[DiGiacomo 等 2002](https://doi.org/10.1016/S0924-7963%2802%2900202-6)，[阿拉斯加渔猎部](https://www.adfg.alaska.gov/static/education/wns/phalaropes.pdf)
+- 盐蝇：[马克·吐温《苦行记》第 38 章](https://marktwainproject.org/writings/roughing-it/chapters/roughing-it-chp-38/)，[van Breugel 与 Dickinson 2017](https://doi.org/10.1073/pnas.1714874114)
+- 螺旋水车：[Speulda-Drews 与 Valentine 2009](https://www.southbayrestoration.org/documents/permit-related/AppendixE.pdf)，[BCDC 2005](https://bcdc.ca.gov/wp-content/uploads/sites/354/2023/09/Salt-Ponds-PDF.pdf)
+- 长脚鹬给蛋降温：[Stanford](https://web.stanford.edu/group/stanfordbirds/text/species/Black-necked_Stilt.html)，[Smithsonian](https://nationalzoo.si.edu/animals/black-necked-stilt)
 
 **海草湾**
 
@@ -327,15 +405,15 @@ export function* life(L) {
 
 ## English
 
-**After the Tide** is a walkable stretch of coast drawn entirely with splats, and you can dive off it. On shore there is a seagrass bay, a beach with a wrecked boat, a rocky reef, a cove of basalt columns and an old pier. In front of each lies a patch of shallow sea: an eelgrass bed, a sandy bottom, a kelp forest, a sunken reef and the pilings under the pier. The tide rises and falls on its own. Crouch and touch things: anemones fold up, sand dollars stand on edge when you stir the water, the columns ring when you tap them. Walk into deeper water and you are under: a sea otter cracks urchins on its belly, a wolf eel leans out of its den, a midshipman hums at night, and a gray whale may pass at high tide. What you see goes into a notebook with 67 entries. The interface and the notes are in Chinese.
+**After the Tide** is a walkable stretch of coast drawn entirely with splats: fifteen places in three rows. On shore there is a seagrass bay, a beach with a wrecked boat, a rocky reef, a cove of basalt columns and an old pier. In front of each lies a patch of shallow sea you can dive into: an eelgrass bed, a sandy bottom, a kelp forest, a sunken reef and the pilings under the pier. Behind the shore are a salt marsh, sand dunes, a cypress grove, a lighthouse cliff and an old salt works. The tide rises and falls on its own. Crouch and touch things: anemones fold up, sand dollars stand on edge when you stir the water, the columns ring when you tap them. Underwater, a sea otter cracks urchins on its belly, a wolf eel leans out of its den and a midshipman hums at night. Inland, a string of dead leaves bursts into monarch butterflies, and a sluice gate lets orange brine rush into a pink pond. What you see goes into a notebook with 100 entries. The interface and the notes are in Chinese.
 
 - **Play online:** <https://zouyichen2002-droid.github.io/splat-tidepool/>
-- **Windows:** `SplatTidepool.exe` from [Releases](https://github.com/zouyichen2002-droid/splat-tidepool/releases/latest) (Windows 10/11, under 2 MB, no install, works offline, F11 for full screen). It is unsigned, so SmartScreen may ask you to confirm.
-- **Offline page:** [splat-tidepool.zip](https://zouyichen2002-droid.github.io/splat-tidepool/splat-tidepool.zip) (under 300 KB). Unzip and open `splat-tidepool.html`; no network needed.
-- **Controls:** click the ground or use WASD to walk, and keep going into deep water to dive; you stand up again where it gets shallow. Click a place name at the top to go there, click a pool or press F to crouch (underwater, to stop and look), click to touch, drag and scroll to look around and zoom, Q / E to turn. Keys 1 to 4 show the final image, the bare splats, normals and the unpainted model.
+- **Windows:** `SplatTidepool.exe` from [Releases](https://github.com/zouyichen2002-droid/splat-tidepool/releases/latest) (Windows 10/11, about 2 MB, no install, works offline, F11 for full screen). It is unsigned, so SmartScreen may ask you to confirm.
+- **Offline page:** [splat-tidepool.zip](https://zouyichen2002-droid.github.io/splat-tidepool/splat-tidepool.zip) (under 400 KB). Unzip and open `splat-tidepool.html`; no network needed.
+- **Controls:** click the ground or use WASD to walk, and keep going into deep water to dive; you stand up again where it gets shallow. Click the place name at the top (or press M) and pick a place to go there, click a pool or press F to crouch (underwater, to stop and look), click to touch, drag and scroll to look around and zoom, Q / E to turn. Keys 1 to 4 show the final image, the bare splats, normals and the unpainted model.
 
-**How it works.** Every surface is scattered into small ellipses, a little over four million, each with one position, orientation, size and colour. They are lit once per splat on the GPU, rendered to a small canvas, quantised with ordered dithering and scaled up by a whole number. Pool levels come from a priority flood over the height map; refraction squashes underwater splats toward the surface; reflections walk straight up the screen column, because that is where reflected rays go with an orthographic camera. Underwater the surface pass is replaced: distance fades into the water colour, and light shafts come from five samples along each view ray, each traced toward the sun to a bright or dark patch of surface. The coast is built one 14-metre section at a time, the one you stand on first and the rest in a few spare milliseconds per frame, and only the tiles on screen are drawn. The splats are generated by code, not reconstructed from photos.
+**How it works.** Every surface is scattered into small ellipses, nearly six million, each with one position, orientation, size and colour. They are lit once per splat on the GPU, rendered to a small canvas, quantised with ordered dithering and scaled up by a whole number. Pool levels come from a priority flood over the height map; refraction squashes underwater splats toward the surface; reflections walk straight up the screen column, because that is where reflected rays go with an orthographic camera. Underwater the surface pass is replaced: distance fades into the water colour, and light shafts come from five samples along each view ray, each traced toward the sun to a bright or dark patch of surface. The coast is built one 14-metre section at a time, the one you stand on first and the rest in whatever time each frame has left over, and only the tiles on screen are drawn. The splats are generated by code, not reconstructed from photos.
 
-**Develop:** `npm install`, then `npm start`, `npm test` (builds the whole coast and performs all 67 observations without a browser), `npm run build` and, on Windows, `npm run build:exe`. Needs Node.js 22.2 or newer. To add a column, write a shore zone and the sea zone in front of it in `zones/`, add animals in `life/`, append them to the two rows in `zones/index.js` and raise `NZ` in `grid.js`; the tests pick them up on their own.
+**Develop:** `npm install`, then `npm start`, `npm test` (builds the whole coast and performs all 100 observations without a browser), `npm run build` and, on Windows, `npm run build:exe`. Needs Node.js 22.2 or newer. To add a column, write a shore zone, the sea in front of it and the land behind it in `zones/`, add animals in `life/`, append them to the three rows in `zones/index.js` and raise `NZ` in `grid.js`; the tests pick them up on their own.
 
 The look is inspired by the pixel splat scenes of Eddie Lee ([@eddietree](https://x.com/eddietree)); no code or assets from that work are used. Built with [three.js](https://threejs.org) r170. Licensed under MIT.

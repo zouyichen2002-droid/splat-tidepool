@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>退潮以后</title>
-<meta name="claude:search" content="退潮以后：一整条能走、能潜下去的像素海岸。岸上是海草湾、沉船滩、退潮礁、石拱湾、旧栈桥，水下是海草床、沙底、海带林、暗礁、桥桩下。蹲在水边伸手碰海葵、寄居蟹、沙钱，拉起蟹笼，敲响石柱；潜下去找海獭、狼鳗、豹纹鲨、灰鲸，看到的写进 67 条手记。画面由四百多万片泼溅实时打光，潮水会涨会落。Pixel-art splat coastline, tide pools, kelp forest, seagrass, diving, Three.js.">
+<meta name="claude:search" content="退潮以后：一整条能走、能潜下去的像素海岸，十五个地方。岸后面是盐沼、沙丘、柏树林、灯塔崖、老盐田，岸上是海草湾、沉船滩、退潮礁、石拱湾、旧栈桥，水下是海草床、沙底、海带林、暗礁、桥桩下。伸手碰海葵、寄居蟹、沙钱，拉起蟹笼，敲响石柱，提起盐田的闸门，抬头看树枝上的帝王蝶；潜下去找海獭、狼鳗、灰鲸，看到的写进 100 条手记。画面由近六百万片泼溅实时打光，潮水会涨会落。Pixel-art splat coastline, tide pools, salt marsh, dunes, lighthouse, kelp forest, diving, Three.js.">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -21,8 +21,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-of
 [aria-pressed=true]{background:var(--ink);color:#132a2f}
 [aria-pressed=true]:hover{color:#132a2f}
 #nb{background:var(--pan);pointer-events:auto}
-#way{position:fixed;left:50%;top:16px;bottom:auto;right:auto;transform:translateX(-50%);display:block;background:var(--pan);pointer-events:auto}#way>div{display:flex}#way button{flex:1}#way>div+div{border-top:1px solid #294247}
-#way button{white-space:nowrap}#way button:disabled{color:#5f7472;cursor:default}#way [aria-current=true]{background:var(--ink);color:#132a2f}
+#way{position:fixed;left:0;right:0;top:16px;width:max-content;margin:auto;z-index:2}
+#wb{display:block;margin:auto;background:var(--pan);font-weight:700}#wb i{display:inline-block;margin-left:8px;font-style:normal;color:var(--dim)}#wb[aria-expanded=true] i{transform:rotate(180deg)}
+#map{position:static;display:block;margin-top:6px;background:#10262b}#map>div{display:flex;align-items:center}#map>div+div{border-top:1px solid #294247}#map span{flex:none;width:52px;padding-left:12px;color:var(--dim);font-size:13px}
+#map button{flex:1;white-space:nowrap}#map [data-wait]{color:#8ea3a0}#map [aria-current=true]{background:var(--ink);color:#132a2f}
 #place{position:fixed;left:50%;top:24%;transform:translateX(-50%);margin:0;font-size:40px;font-weight:700;letter-spacing:.2em;text-indent:.2em;white-space:nowrap;text-shadow:0 2px 0 #0d2226;opacity:0;transition:opacity .6s;pointer-events:none}#place.on{opacity:1}
 .g{display:flex;align-items:center;background:var(--pan)}
 nav{position:fixed;left:20px;right:20px;bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;pointer-events:none}
@@ -38,7 +40,7 @@ input[type=range]{width:130px;height:40px;margin:0 8px;accent-color:var(--ink);b
 #card{position:fixed;left:20px;top:70px;width:min(340px,calc(100% - 40px));padding:14px 18px;background:var(--pan);text-align:left;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;display:block;min-height:0}
 #card.on{opacity:1;visibility:visible}
 #card b{display:block;font-size:18px;color:var(--hot)}#card span{display:block;margin-top:4px}#cs{color:var(--dim)}
-#book{position:fixed;right:20px;top:16px;bottom:76px;width:min(400px,calc(100% - 40px));background:#10262b;display:flex;flex-direction:column}
+#book{position:fixed;right:20px;top:16px;bottom:76px;width:min(400px,calc(100% - 40px));background:#10262b;display:flex;flex-direction:column;z-index:3}
 #book>div{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 20px}#book h2{margin:0;font-size:18px}
 #list{margin:0;padding:0 20px 20px;list-style:none;overflow:auto;-webkit-user-select:text;user-select:text}
 #list li{padding:12px 0;border-top:1px solid #294247;color:var(--dim)}#list h3{margin:0;font-size:15px;font-weight:400}#list p{margin:2px 0 0;font-size:14px}
@@ -49,14 +51,14 @@ input[type=range]{width:130px;height:40px;margin:0 8px;accent-color:var(--ink);b
 body:not(.ready) nav,body:not(.ready) header{visibility:hidden}
 @media(max-width:1240px){#act{bottom:118px}#say{bottom:174px}}
 @media(max-height:480px){#help{display:none}#act{bottom:66px}#say{bottom:118px}}
-@media(max-width:760px){header{left:12px;right:12px;top:10px}#way{left:10px;right:10px;top:58px;transform:none}#way button{padding:0 2px;min-height:38px}#place{font-size:30px}nav{left:10px;right:10px;bottom:10px;gap:6px}#help{display:none}button{padding:0 9px;min-height:44px;font-size:14px}input[type=range]{width:104px;height:44px}#act{bottom:128px}#say{bottom:184px;font-size:16px}#card{left:10px;top:144px;width:calc(100% - 20px);font-size:14px;line-height:1.5}#book{right:10px;top:10px;bottom:10px;width:calc(100% - 20px)}}
+@media(max-width:760px){header{left:12px;right:12px;top:10px}#way{top:10px}#map{position:fixed;left:10px;right:10px;top:54px;bottom:auto}#map button{padding:0 2px;min-height:44px}#map span{width:38px;padding-left:8px;font-size:12px}#place{font-size:30px}nav{left:10px;right:10px;bottom:10px;gap:6px}#help{display:none}button{padding:0 9px;min-height:44px;font-size:14px}input[type=range]{width:104px;height:44px}#act{bottom:128px}#say{bottom:184px;font-size:16px}#card{left:10px;top:64px;width:calc(100% - 20px);font-size:14px;line-height:1.5}#book{right:10px;top:10px;bottom:10px;width:calc(100% - 20px)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
 <canvas id="c" aria-label="海岸场景，点地面走过去，走进水里能潜下去，点水池蹲下来看"></canvas>
 <header><h1>退潮以后</h1><button id="nb">手记</button></header>
-<nav id="way" aria-label="去哪儿"></nav>
+<div id="way"><button id="wb" aria-label="去哪儿" aria-expanded="false" aria-controls="map"><span id="wn">去哪儿</span><i aria-hidden="true">▾</i></button><nav id="map" aria-label="去哪儿" hidden></nav></div>
 <p id="place" aria-live="polite"></p>
 <button id="card" aria-live="polite" aria-label="收起这条手记"><b id="ct"></b><span id="ca"></span><span id="cs"></span></button>
 <p id="tip" hidden></p>
